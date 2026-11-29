@@ -1942,8 +1942,6 @@ fn build_context_menu(app: &AppHandle, c: &Collection, file: Option<&str>) -> ta
         let label = match n { 0 => "0%（不透明）".to_string(), 100 => "100%（完全透明）".to_string(), _ => format!("{n}%") };
         tr.append(&check(app, &format!("c:transp:{}:{n}", c.id), &label, c.transparency == n)?)?;
     }
-    tr.append(&PredefinedMenuItem::separator(app)?)?;
-    tr.append(&item(app, &format!("c:manage:{}", c.id), "更多外观设置…")?)?;
     look.append(&tr)?;
     let ts = Submenu::new(app, &format!("标题字号（{}）", if c.title_size == 0 { "默认".to_string() } else { format!("{} px", c.title_size) }), true)?;
     ts.append(&check(app, &format!("c:tsize:{}:0", c.id), "默认", c.title_size == 0)?)?;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { api, CItem, Collection, CollectionKind, COLORS, errMsg, fmtBytes, fmtDate, KIND_LABEL, MoveOp, Prefs, SweepItem, TITLE_POS, TITLE_SIZES, VIEW_MODE, Widget, WidgetKind, WidgetSize } from "../api";
+import { api, CItem, Collection, CollectionKind, errMsg, fmtBytes, fmtDate, KIND_LABEL, MoveOp, Prefs, SweepItem, Widget, WidgetKind, WidgetSize } from "../api";
 
 /** 主窗口里的「桌面集合」管理页：集合本身显示在 Mac 桌面上，这里负责自定义。 */
 export default function Collections({ focusId }: { focusId: string | null }) {
@@ -56,13 +56,6 @@ export default function Collections({ focusId }: { focusId: string | null }) {
 
   const patch = (p: Partial<Collection> & { id: string }) => api.updateCollection(p).catch((e) => setMsg(errMsg(e)));
 
-  const toggleFinder = async () => {
-    if (!prefs) return;
-    const show = !prefs.finder_icons;
-    if (!show && !(await api.confirm("隐藏系统桌面图标？", "隐藏后桌面只显示集合；未放入集合的文件仍在「桌面」文件夹中。Finder 会重启一次，随时可以恢复。", "隐藏"))) return;
-    try { await api.setFinderIcons(show); load(); } catch (e) { setMsg(errMsg(e)); }
-  };
-
   const remove = async (c: Collection) => {
     if (!(await api.confirm(`删除集合「${c.name}」？`, "只删除这个集合，其中的文件不会被删除，会全部移回桌面。", "删除"))) return;
     try { await api.deleteCollection(c.id); } catch (e) { setMsg(errMsg(e)); }
@@ -93,9 +86,6 @@ export default function Collections({ focusId }: { focusId: string | null }) {
 
       {prefs && (
         <div className="list prefs">
-          <PrefRow title="隐藏系统桌面图标" desc="只显示集合，桌面更整洁（会重启一次 Finder，可随时恢复）" on={!prefs.finder_icons} onChange={toggleFinder} />
-          <PrefRow title="将集合置于前方" desc="临时把集合浮在所有窗口之上，方便拖放文件" on={prefs.on_top} onChange={() => api.setPrefs({ onTop: !prefs.on_top })} />
-          <PrefRow title="隐藏集合" desc="暂时隐藏桌面上的全部集合" on={prefs.hidden_all} onChange={() => api.setPrefs({ hiddenAll: !prefs.hidden_all })} />
           <div className="group-head static">
             <div className="grow">
               <strong>自动归类</strong>
@@ -115,20 +105,9 @@ export default function Collections({ focusId }: { focusId: string | null }) {
               <span />
             </label>
           </div>
-          <PrefRow
-            title="在桌面显示「桌面集合」快捷方式"
-            desc="网页上传、其他应用的选文件框里，可以直接从「桌面 → 桌面集合」进入集合文件夹"
-            on={prefs.desktop_link}
-            onChange={async () => {
-              try { await api.setPrefs({ desktopLink: !prefs.desktop_link }); load(); }
-              catch (e) { setMsg(errMsg(e)); }
-            }}
-          />
-          <PrefRow title="在菜单栏显示 CPU / 内存" desc="点击菜单栏图标可弹出迷你面板" on={prefs.tray_stats} onChange={() => api.setPrefs({ trayStats: !prefs.tray_stats })} />
           <PrefRow title="登录时自动启动" desc="通过 LaunchAgent 在登录后自动打开，桌面集合随时可用" on={prefs.autostart} onChange={async () => {
             try { await api.setPrefs({ autostart: !prefs.autostart }); load(); } catch (e) { setMsg(errMsg(e)); }
           }} />
-          <PrefRow title="集合互相吸附" desc="拖动集合靠近其他集合或屏幕边缘时自动贴齐，松手后不会互相重叠" on={prefs.snap} onChange={() => api.setPrefs({ snap: !prefs.snap })} />
           <div className="group-head static">
             <div className="grow"><strong>图标缓存</strong><div className="muted small">桌面文件图标与拖拽预览，超过 14 天未使用会自动清理</div></div>
             <span className="muted small">{fmtBytes(cache)}</span>
@@ -137,18 +116,6 @@ export default function Collections({ focusId }: { focusId: string | null }) {
               onClick={async () => { await api.pruneIconCache(); setCache(await api.cacheSize()); setMsg("图标缓存已清理"); }}
             >清理</button>
           </div>
-          {prefs.snap && (
-            <div className="group-head static">
-              <div className="grow"><strong>吸附间隙</strong><div className="muted small">吸附后两个集合之间留出的距离</div></div>
-              <div className="transp">
-                <input
-                  type="range" min={0} max={24} step={1} value={prefs.snap_gap}
-                  onChange={(e) => { const v = Number(e.target.value); setPrefs({ ...prefs, snap_gap: v }); api.setPrefs({ snapGap: v }); }}
-                />
-                <span className="transp-val">{prefs.snap_gap}px</span>
-              </div>
-            </div>
-          )}
         </div>
       )}
       {msg && <div className="toast">{msg}</div>}
@@ -235,103 +202,26 @@ export default function Collections({ focusId }: { focusId: string | null }) {
         {cols.map((c) => (
           <div key={c.id} id={`col-card-${c.id}`} className="col-card" style={{ ["--c" as string]: c.color }}>
             <div className="col-card-head">
-              <input className="name-input" defaultValue={c.name} key={c.name} onBlur={(e) => e.target.value !== c.name && patch({ id: c.id, name: e.target.value })} />
+              <span className="col-card-name ellipsis" title={c.name}>{c.name}</span>
               <span className="tag plain">{KIND_LABEL[c.kind]}</span>
               <label className="switch" title={c.visible ? "在桌面上显示" : "已隐藏"}>
                 <input type="checkbox" checked={c.visible} onChange={() => patch({ id: c.id, visible: !c.visible })} />
                 <span />
               </label>
             </div>
-            <div className="transp">
-              <span className="muted small">透明度</span>
-              <input
-                type="range" min={0} max={100} step={1} value={c.transparency ?? 0}
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  setCols((cs) => cs.map((x) => (x.id === c.id ? { ...x, transparency: v } : x)));
-                  api.setTransparency(c.id, v);
-                }}
-              />
-              <span className="transp-val">{c.transparency ?? 0}%</span>
-            </div>
-            <div className="seg-row">
-              <span className="muted small">标题</span>
-              <div className="seg">
-                {TITLE_POS.map(([k, label]) => (
-                  <button key={k} className={(c.title_pos || "") === k ? "on" : ""} onClick={() => patch({ id: c.id, title_pos: k })}>{label}</button>
-                ))}
-              </div>
-            </div>
-            {c.kind !== "disk" && (<>
-              <div className="seg-row">
-                <span className="muted small">字号</span>
-                <select
-                  className="mini-select" value={c.title_size || 0}
-                  onChange={(e) => patch({ id: c.id, title_size: Number(e.target.value) })}
-                >
-                  <option value={0}>默认</option>
-                  {TITLE_SIZES.map((n) => <option key={n} value={n}>{n} px</option>)}
-                </select>
-              </div>
-              <div className="seg-row">
-                <span className="muted small">显示</span>
-                <div className="seg">
-                  {VIEW_MODE.map(([k, label]) => (
-                    <button key={k} className={(c.view || "") === k ? "on" : ""} onClick={() => patch({ id: c.id, view: k })}>{label}</button>
-                  ))}
-                </div>
-              </div>
-            </>)}
-            <div className="swatches">
-              {COLORS.map((hex) => (
-                <button key={hex} className={c.color === hex ? "sw on" : "sw"} style={{ background: hex }} onClick={() => patch({ id: c.id, color: hex })} />
-              ))}
-            </div>
-
             {c.kind === "collection" && (
               <div className="rules">
-                <Field label="扩展名" placeholder="如 pdf, docx, xlsx" value={c.exts.join(", ")} onSave={(v) => patch({ id: c.id, exts: split(v) })} />
-                <Field label="文件名包含" placeholder="如 合同, 发票, 截屏" value={c.keywords.join(", ")} onSave={(v) => patch({ id: c.id, keywords: split(v) })} />
                 <div className="checks">
                   <label><input type="checkbox" checked={c.dirs} onChange={() => patch({ id: c.id, dirs: !c.dirs })} /> 收纳桌面文件夹</label>
                   <label><input type="checkbox" checked={c.catch_all} onChange={() => patch({ id: c.id, catch_all: !c.catch_all })} /> 兜底集合（收纳其余所有文件）</label>
                 </div>
-                {c.refs.length > 0 && <div className="muted small">另含 {c.refs.length} 个非桌面文件的快捷引用</div>}
+                {c.refs.length > 0 && <div className="muted small">另含 {c.refs.length} 个快捷引用</div>}
               </div>
             )}
-            {c.kind === "folder" && (
-              <div className="rules">
-                <div className="muted small ellipsis" title={c.folder ?? ""}>{c.folder}</div>
-                <button className="btn small ghost" onClick={async () => { const f = await api.pickFolder(); if (f) patch({ id: c.id, folder: f }); }}>选择文件夹…</button>
-              </div>
-            )}
-            {c.kind === "dropbox" && <div className="rules muted small">暂存 {c.refs.length} 个文件引用</div>}
-
-            {c.dir && (
-              <div className="dir-row">
-                <span className="muted small ellipsis" title={c.dir}>{c.dir.replace(/^\/Users\/[^/]+\//, "~/")}</span>
-                <button className="link" onClick={() => api.openPath(c.dir!)}>打开</button>
-                <button
-                  className="link danger"
-                  onClick={async () => {
-                    if (!(await api.confirm(`把「${c.name}」里的文件全部移回桌面？`, "文件会回到桌面，集合本身保留。也可以只把个别文件拖出。", "全部移回"))) return;
-                    try {
-                      const n = await api.returnCollectionFiles(c.id);
-                      setMsg(`已把 ${n} 项移回桌面`);
-                      load();
-                    } catch (e) { setMsg(errMsg(e)); }
-                  }}
-                >全部移回桌面</button>
-              </div>
-            )}
-
-            <label className="lock-row" title="锁定后不能拖动 / 缩放 / 双击改名，避免误触">
-              <input type="checkbox" checked={c.locked} onChange={() => patch({ id: c.id, locked: !c.locked })} />
-              锁定位置（防止误拖动）
-            </label>
-
+            {c.kind === "folder" && <div className="muted small ellipsis" title={c.folder ?? ""}>{c.folder}</div>}
+            {c.kind === "dropbox" && <div className="muted small">暂存 {c.refs.length} 个文件引用</div>}
             <div className="col-card-foot">
-              <button className="link" onClick={() => patch({ id: c.id, visible: true })}>在桌面显示</button>
+              <span className="muted small">外观、颜色、锁定等直接在桌面右键集合设置</span>
               <button className="link danger" onClick={() => remove(c)}>删除集合</button>
             </div>
           </div>
@@ -382,18 +272,6 @@ export default function Collections({ focusId }: { focusId: string | null }) {
         </>
       )}
     </div>
-  );
-}
-
-const split = (v: string) => v.split(/[,，、\s]+/).map((s) => s.trim()).filter(Boolean);
-
-function Field({ label, value, placeholder, onSave }: { label: string; value: string; placeholder: string; onSave: (v: string) => void }) {
-  return (
-    <label className="field">
-      <span className="muted small">{label}</span>
-      <input key={value} defaultValue={value} placeholder={placeholder} onBlur={(e) => e.target.value !== value && onSave(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
-    </label>
   );
 }
 

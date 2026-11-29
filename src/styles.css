@@ -463,3 +463,20 @@ body { background: var(--bg); }
 .fold-head h2 { margin: 0; }
 .fold-head:hover h2 { color: var(--primary); }
 .fold-chev { font-size: 12px; color: var(--muted); }
+
+/* 主窗口：系统材质（NSVisualEffectView）做底，页面自身透明 */
+html.glass, html.glass body, html.glass #root { background: transparent !important; }
+html.glass .app { background: transparent; }
+html.glass .app::before { display: none; }
+html.glass .content { background: transparent; }
+@media (prefers-color-scheme: dark) {
+  html.glass .sidebar { background: rgba(24, 24, 30, 0.42); }
+  html.glass .card, html.glass .list, html.glass .table, html.glass .appmem,
+  html.glass .create-card, html.glass .col-card, html.glass .modal { background: rgba(38, 38, 46, 0.46); }
+}
+@media (prefers-color-scheme: light) {
+  html.glass .sidebar { background: rgba(255, 255, 255, 0.34); }
+  html.glass .card, html.glass .list, html.glass .table, html.glass .appmem,
+  html.glass .create-card, html.glass .col-card, html.glass .modal { background: rgba(255, 255, 255, 0.46); }
+}
+.col-card-name { font-weight: 600; font-size: 15px; flex: 1; min-width: 0; }

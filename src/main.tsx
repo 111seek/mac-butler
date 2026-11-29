@@ -12,6 +12,7 @@ const cw = location.hash.match(/^#\/collection\/([^?]+)/);
 const wg = location.hash.match(/^#\/widget\/([^?]+)/);
 const mini = location.hash.startsWith("#/mini");
 if (cw || wg) document.documentElement.classList.add("cw");
+else if (!mini) document.documentElement.classList.add("glass");
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
