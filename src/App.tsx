@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { api, PermissionStatus } from "./api";
 import Dashboard from "./pages/Dashboard";
 import Collections from "./pages/Collections";
@@ -6,6 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import Cleaner from "./pages/Cleaner";
 import Startup from "./pages/Startup";
 import Tools from "./pages/Tools";
+import { TRANSP_MAX, useTheme } from "./theme";
 
 const PAGES = [
   { key: "dashboard", label: "系统概览", icon: "◎" },
@@ -44,6 +45,7 @@ export default function App() {
             </button>
           ))}
         </nav>
+        <Appearance />
         <div className="perm-box">
           <div>权限状态</div>
           <PermRow ok={perm?.desktop} label="桌面访问" onFix={() => api.openPrivacySettings("files")} />
@@ -58,6 +60,43 @@ export default function App() {
         {page === "startup" && <Startup />}
         {page === "tools" && <Tools />}
       </main>
+    </div>
+  );
+}
+
+/** 侧边栏「外观」：白/夜开关 + 玻璃透明度 */
+function Appearance() {
+  const { mode, transparency, toggleMode, setTransparency } = useTheme();
+  const dark = mode === "dark";
+  return (
+    <div className="appearance">
+      <div className="appearance-row">
+        <span>外观</span>
+        <button
+          className={dark ? "theme-toggle dark" : "theme-toggle"}
+          onClick={toggleMode}
+          role="switch"
+          aria-checked={dark}
+          title={dark ? "切换到白天模式" : "切换到夜间模式"}
+        >
+          <span className="tt-icon sun">☀︎</span>
+          <span className="tt-icon moon">☾</span>
+          <span className="tt-knob" />
+        </button>
+      </div>
+      <div className="appearance-row">
+        <span>透明度</span>
+        <span className="transp-val">{transparency}%</span>
+      </div>
+      <input
+        className="glass-range"
+        type="range"
+        min={0}
+        max={TRANSP_MAX}
+        value={transparency}
+        onChange={(e) => setTransparency(Number(e.target.value))}
+        style={{ "--p": `${(transparency / TRANSP_MAX) * 100}%` } as CSSProperties}
+      />
     </div>
   );
 }
