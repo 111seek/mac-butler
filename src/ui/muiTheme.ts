@@ -12,8 +12,8 @@ const FONT = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue"
 
 export function createGlassTheme(mode: ThemeMode): Theme {
   const dark = mode === "dark";
-  const text = dark ? "#f5f5f7" : "#1d1d1f";
-  const muted = dark ? "#9a9aa2" : "#6e6e73";
+  const text = dark ? "#f1f4fe" : "#202942";
+  const muted = dark ? "#a5afc5" : "#505e79";
 
   return createTheme({
     palette: {
@@ -25,7 +25,7 @@ export function createGlassTheme(mode: ThemeMode): Theme {
       info: { main: "#0a84ff" },
       text: { primary: text, secondary: muted },
       divider: dark ? "rgba(255,255,255,0.10)" : "rgba(20,30,60,0.10)",
-      background: { default: "transparent", paper: "var(--panel)" },
+      background: { default: "transparent", paper: dark ? "#161b28" : "#fdfdff" },
       action: {
         hover: dark ? "rgba(255,255,255,0.07)" : "rgba(20,30,60,0.05)",
         selected: alpha(PRIMARY, dark ? 0.24 : 0.12),

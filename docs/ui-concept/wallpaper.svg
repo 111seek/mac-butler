@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2=".72" y2="1"><stop stop-color="#144663"/><stop offset=".48" stop-color="#54649d"/><stop offset="1" stop-color="#9c577c"/></linearGradient>
+    <linearGradient id="wave" x2=".8" y2="1"><stop stop-color="#83a7d3"/><stop offset=".45" stop-color="#5e6eab"/><stop offset="1" stop-color="#463c76"/></linearGradient>
+    <linearGradient id="ridge" x2=".9" y2="1"><stop stop-color="#263963"/><stop offset=".54" stop-color="#404574"/><stop offset="1" stop-color="#744b75"/></linearGradient>
+    <linearGradient id="horizon" x2="1" y2=".3"><stop stop-color="#27647a"/><stop offset=".48" stop-color="#364b75"/><stop offset="1" stop-color="#6f415d"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1280v800H0z"/>
+  <path fill="url(#wave)" d="M0 407C248 374 291 266 437 219c157-50 292 78 438 2 131-68 155-139 405-143v722H0Z"/>
+  <path fill="url(#ridge)" d="M0 530c241-38 266-169 445-166 152 2 199 94 338 56 181-50 239-150 497-124v504H0Z"/>
+  <path fill="url(#horizon)" d="M0 664c147-62 266-49 429-111 238-90 358 51 546 25 116-16 204-64 305-52v274H0Z"/>
+  <path fill="none" stroke="#e9b8da" stroke-opacity=".38" stroke-width="3" d="M0 407C248 374 291 266 437 219c157-50 292 78 438 2 131-68 155-139 405-143"/>
+</svg>

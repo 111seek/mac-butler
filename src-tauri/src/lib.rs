@@ -115,6 +115,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            util::set_main_glass_transparency,
             check_permissions,
             open_privacy_settings,
             desktop::open_path,

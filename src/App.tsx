@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
-  Box, Chip, List, ListItemButton, ListItemIcon, ListItemText, Paper, Slider, Stack, Switch, ThemeProvider, Tooltip, Typography, styled,
+  Box, Chip, List, ListItemButton, ListItemIcon, ListItemText, Paper, Slider, Stack, ThemeProvider, ToggleButton, ToggleButtonGroup, Typography,
 } from "@mui/material";
 import SpeedRounded from "@mui/icons-material/SpeedRounded";
 import DashboardCustomizeRounded from "@mui/icons-material/DashboardCustomizeRounded";
 import CleaningServicesRounded from "@mui/icons-material/CleaningServicesRounded";
 import PowerSettingsNewRounded from "@mui/icons-material/PowerSettingsNewRounded";
 import AppsRounded from "@mui/icons-material/AppsRounded";
-import OpacityRounded from "@mui/icons-material/OpacityRounded";
+import DarkModeOutlined from "@mui/icons-material/DarkModeOutlined";
+import LightModeOutlined from "@mui/icons-material/LightModeOutlined";
+import HealthAndSafetyOutlined from "@mui/icons-material/HealthAndSafetyOutlined";
 import { api, PermissionStatus } from "./api";
 import Dashboard from "./pages/Dashboard";
 import Collections from "./pages/Collections";
@@ -60,34 +62,35 @@ function Shell({ appearance }: { appearance: ReturnType<typeof useAppearance> })
       <Box
         component="aside"
         className="sidebar"
-        sx={{ width: 216, flexShrink: 0, display: "flex", flexDirection: "column", px: 1.25, pb: 1.5 }}
+         sx={{ width: 198, flexShrink: 0, display: "flex", flexDirection: "column", px: 1.5, pb: 1.5, overflowY: "auto" }}
       >
         <div className="drag-region" data-tauri-drag-region />
         <Stack direction="row" spacing={1.25} sx={{ alignItems: "center", px: 1.25, pt: 1, pb: 2.25 }} data-tauri-drag-region>
           <Box
             sx={{
               width: 30, height: 30, borderRadius: "9px", display: "grid", placeItems: "center", color: "#fff", fontWeight: 800,
-              background: "linear-gradient(145deg,#7aa0ff,#3b6cff)", boxShadow: "0 6px 16px rgba(59,108,255,.4), inset 0 1px 0 rgba(255,255,255,.5)",
+               background: "linear-gradient(145deg,#85abef,#5363bb)", boxShadow: "0 4px 12px #526cc44a, inset 0 1px 0 #fff7",
             }}
-          >管</Box>
-          <Typography sx={{ fontWeight: 750, fontSize: 16 }}>Mac 管家</Typography>
+           ><HealthAndSafetyOutlined sx={{ fontSize: 19 }} /></Box>
+           <Box><Typography sx={{ fontWeight: 750, fontSize: 16 }}>Mac 管家</Typography><Typography color="text.secondary" sx={{ fontSize: 9, letterSpacing: ".13em" }}>SYSTEM UTILITY</Typography></Box>
         </Stack>
 
-        <List disablePadding sx={{ display: "grid", gap: 0.5 }}>
+         <Typography color="text.secondary" sx={{ px: 1.25, pb: 0.75, fontSize: 11 }}>工作台</Typography>
+         <List component="nav" aria-label="工作台" disablePadding sx={{ display: "grid", gap: 0.5 }}>
           {PAGES.map((p) => {
             const on = page === p.key;
             return (
               <ListItemButton
                 key={p.key}
-                selected={on}
+                 selected={on}
+                 aria-current={on ? "page" : undefined}
                 onClick={() => setPage(p.key as PageKey)}
                 sx={{
-                  py: 0.9, px: 1.25,
-                  "& .MuiListItemIcon-root": { minWidth: 32, color: on ? "#fff" : "text.secondary" },
-                  "&.Mui-selected, &.Mui-selected:hover": {
-                    color: "#fff",
-                    background: "linear-gradient(180deg, rgba(108,148,255,.95), rgba(58,100,240,.97))",
-                    boxShadow: "0 8px 22px rgba(59,108,255,.34), inset 0 1px 0 rgba(255,255,255,.5)",
+                   position: "relative", border: "1px solid transparent", borderRadius: "9px", py: 0.65, px: 1.25,
+                   "& .MuiListItemIcon-root": { minWidth: 28, color: on ? "var(--nav-fg)" : "text.secondary", "& svg": { fontSize: 18 } },
+                   "&.Mui-selected, &.Mui-selected:hover": {
+                     color: "var(--nav-fg)", background: "var(--nav-fill)", borderColor: "var(--nav-line)",
+                     "&::before": { content: '""', position: "absolute", left: -1, width: 2, height: 13, borderRadius: 1, background: "var(--chart-blue)" },
                   },
                 }}
               >
@@ -98,7 +101,7 @@ function Shell({ appearance }: { appearance: ReturnType<typeof useAppearance> })
           })}
         </List>
 
-        <Box sx={{ flex: 1 }} />
+         <Box sx={{ flex: 1, minHeight: 12 }} />
         <Appearance {...appearance} />
         <Box sx={{ px: 1, pt: 1.5, display: "grid", gap: 0.75 }}>
           <Typography variant="caption" color="text.secondary">权限状态</Typography>
@@ -120,46 +123,20 @@ function Shell({ appearance }: { appearance: ReturnType<typeof useAppearance> })
   );
 }
 
-/** 白/夜开关：太阳/月亮图标在拇指里 */
-const ThemeSwitch = styled(Switch)(() => ({
-  width: 54, height: 28,
-  "& .MuiSwitch-switchBase": {
-    padding: 3,
-    "&.Mui-checked": { transform: "translateX(26px)" },
-    "& + .MuiSwitch-track": { background: "linear-gradient(180deg,#8fd3ff,#4a9dff)", opacity: 1 },
-    "&.Mui-checked + .MuiSwitch-track": { background: "linear-gradient(180deg,#2c3152,#12142a)", opacity: 1 },
-  },
-  "& .MuiSwitch-thumb": {
-    width: 22, height: 22, position: "relative",
-    "&::before": {
-      content: "''", position: "absolute", inset: 0, display: "grid", placeItems: "center",
-      backgroundRepeat: "no-repeat", backgroundPosition: "center", backgroundSize: "14px",
-      backgroundImage: `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="%23ffb300"/><g stroke="%23ffb300" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>')`,
-    },
-  },
-  "& .Mui-checked .MuiSwitch-thumb": {
-    background: "#e6e9f5",
-    "&::before": {
-      backgroundImage: `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="%235b6390" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>')`,
-    },
-  },
-}));
-
-function Appearance({ mode, transparency, toggleMode, setTransparency }: ReturnType<typeof useAppearance>) {
-  const dark = mode === "dark";
+function Appearance({ mode, transparency, setMode, setTransparency }: ReturnType<typeof useAppearance>) {
   return (
-    <Paper sx={{ p: 1.5, borderRadius: "16px", boxShadow: "var(--hi)" }}>
+    <Paper sx={{ p: 1.25, borderRadius: "12px", boxShadow: "var(--hi)" }}>
+      <Typography variant="subtitle2" sx={{ mb: 0.75 }}>外观设置</Typography>
       <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        <Box>
-          <Typography variant="subtitle2">外观</Typography>
-          <Typography variant="caption" color="text.secondary">{dark ? "夜间模式" : "白天模式"}</Typography>
-        </Box>
-        <Tooltip title={dark ? "切换到白天模式" : "切换到夜间模式"}>
-          <ThemeSwitch checked={dark} onChange={toggleMode} slotProps={{ input: { "aria-label": "夜间模式" } }} />
-        </Tooltip>
+        <Typography variant="caption" color="text.secondary">界面主题</Typography>
+        <ToggleButtonGroup exclusive size="small" value={mode} aria-label="界面主题"
+          onChange={(_, next) => { if (next === "light" || next === "dark") setMode(next); }}
+          sx={{ borderRadius: "8px", "& .MuiToggleButton-root": { px: 0.5, py: 0.45, gap: 0.25, fontSize: 10 }, "& svg": { fontSize: 12 } }}>
+          <ToggleButton value="light"><LightModeOutlined />浅色</ToggleButton>
+          <ToggleButton value="dark"><DarkModeOutlined />深色</ToggleButton>
+        </ToggleButtonGroup>
       </Stack>
       <Stack direction="row" spacing={1} sx={{ alignItems: "center", mt: 1.25 }}>
-        <OpacityRounded sx={{ fontSize: 16, color: "text.secondary" }} />
         <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>玻璃透明度</Typography>
         <Typography variant="caption" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{transparency}%</Typography>
       </Stack>
@@ -170,8 +147,15 @@ function Appearance({ mode, transparency, toggleMode, setTransparency }: ReturnT
         max={TRANSP_MAX}
         onChange={(_, v) => setTransparency(v as number)}
         aria-label="玻璃透明度"
+        getAriaValueText={(value) => `${value}%`}
+        valueLabelDisplay="auto"
+        valueLabelFormat={(value) => `${value}%`}
         sx={{ mt: 0.25, py: "8px !important" }}
       />
+      <Stack direction="row" sx={{ justifyContent: "space-between" }}>
+        <Typography variant="caption" color="text.secondary">0% 不透明</Typography>
+        <Typography variant="caption" color="text.secondary">{TRANSP_MAX}% 更通透</Typography>
+      </Stack>
     </Paper>
   );
 }

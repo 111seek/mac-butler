@@ -78,13 +78,14 @@ export interface TrendSeries { label: string; color: string; values: number[]; u
  * 大尺寸趋势图（系统概览用）：多条平滑曲线 + 网格 + 悬浮指示线与数值提示。
  * 数值区间固定 0–max（默认 100，用于百分比）。
  */
-export function TrendChart({ series, max = 100, height = 200, intervalSec = 2 }: {
+export function TrendChart({ series, max = 100, height = 200, intervalSec = 2, formatValue, windowSeconds }: {
   series: TrendSeries[]; max?: number; height?: number; intervalSec?: number;
+  formatValue?: (value: number) => string; windowSeconds?: number;
 }) {
   const gid = useId().replace(/:/g, "");
   const box = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
-  const n = Math.max(2, ...series.map((s) => s.values.length));
+  const n = Math.max(2, windowSeconds ? Math.floor(windowSeconds / intervalSec) + 1 : 0, ...series.map((s) => s.values.length));
   const W = 600;
   const H = height;
   const top = 10, bottom = 22;
@@ -119,7 +120,8 @@ export function TrendChart({ series, max = 100, height = 200, intervalSec = 2 }:
         ))}
         {series.map((s, k) => {
           const pts: [number, number][] = s.values.map((v, i) => [x(i, s.values.length), y(v)]);
-          if (pts.length < 2) return null;
+          if (!pts.length) return null;
+          if (pts.length === 1) return <circle key={k} cx={pts[0][0] - 3} cy={pts[0][1]} r="2.8" fill={s.color} />;
           const line = smooth(pts);
           return (
             <g key={k}>
@@ -136,7 +138,7 @@ export function TrendChart({ series, max = 100, height = 200, intervalSec = 2 }:
         <span>现在</span>
       </div>
       {/* 纵轴刻度 */}
-      <div style={{ position: "absolute", right: 4, top: 0, fontSize: 10.5, opacity: 0.45 }}>{max}{series[0]?.unit ?? ""}</div>
+      {!!series.length && <div style={{ position: "absolute", left: 4, top: 0, fontSize: 10.5, opacity: 0.65 }}>{formatValue ? formatValue(max) : `${max}${series[0]?.unit ?? ""}`}</div>}
       {hover !== null && (
         <>
           <div style={{ position: "absolute", top, bottom, left: `${hx}%`, width: 0, borderLeft: "1px dashed currentColor", opacity: 0.35, pointerEvents: "none" }} />
@@ -163,7 +165,7 @@ export function TrendChart({ series, max = 100, height = 200, intervalSec = 2 }:
                   <span style={{ width: 8, height: 8, borderRadius: 2, background: s.color }} />
                   <span style={{ opacity: 0.75 }}>{s.label}</span>
                   <b style={{ marginLeft: "auto", paddingLeft: 10, fontVariantNumeric: "tabular-nums" }}>
-                    {v === undefined ? "–" : `${v.toFixed(0)}${s.unit ?? ""}`}
+                     {v === undefined ? "–" : formatValue ? formatValue(v) : `${v.toFixed(0)}${s.unit ?? ""}`}
                   </b>
                 </div>
               );

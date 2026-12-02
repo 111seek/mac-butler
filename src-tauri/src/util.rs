@@ -5,6 +5,35 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// window-vibrancy 给原生毛玻璃视图设置的标识。
+pub(crate) const BLUR_VIEW_TAG: isize = 91376254;
+
+/// 降低主窗口原生材质的覆盖度，让桌面透过毛玻璃显现。
+#[tauri::command]
+pub fn set_main_glass_transparency(window: tauri::WebviewWindow, transparency: u32) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("仅主窗口支持此透明度设置".into());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use objc2_app_kit::NSWindow;
+        let w = window.clone();
+        let alpha = 1.0 - f64::from(transparency.min(90)) * 0.008;
+        window.run_on_main_thread(move || {
+            if let Ok(p) = w.ns_window() {
+                // 窗口指针只在主线程回调内使用。
+                let nsw = unsafe { &*p.cast::<NSWindow>() };
+                if let Some(blur) = nsw.contentView().and_then(|v| v.viewWithTag(BLUR_VIEW_TAG)) {
+                    blur.setAlphaValue(alpha);
+                } else {
+                    eprintln!("[main] 未找到原生毛玻璃视图");
+                }
+            }
+        }).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// 桌面上的窗口（集合 / 小组件 / 菜单栏面板）固定使用深色外观。
 ///
 /// tao 的 `Window::set_theme` 在 macOS 上设置的是整个应用的 `NSApp.appearance`，

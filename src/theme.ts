@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export type ThemeMode = "light" | "dark";
@@ -8,12 +9,9 @@ const KEY_TRANSP = "mb.glassTransparency";
 /** 透明度上限：再高文字就压不住壁纸了 */
 export const TRANSP_MAX = 90;
 
-const systemMode = (): ThemeMode =>
-  window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-
 export function loadMode(): ThemeMode {
   const v = localStorage.getItem(KEY_MODE);
-  return v === "light" || v === "dark" ? v : systemMode();
+  return v === "light" ? "light" : "dark";
 }
 
 export function loadTransparency(): number {
@@ -46,10 +44,17 @@ export function useAppearance() {
     getCurrentWindow().setTheme(mode).catch(() => {});
   }, [mode]);
 
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      invoke("set_main_glass_transparency", { transparency }).catch((e) => console.warn("无法调节原生毛玻璃", e));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [transparency]);
+
   return {
     mode,
     transparency,
-    toggleMode: () => setMode((m) => (m === "dark" ? "light" : "dark")),
+    setMode,
     setTransparency: (n: number) => setTransparency(clamp(n)),
   };
 }

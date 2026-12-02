@@ -692,9 +692,6 @@ fn apply_level(w: &WebviewWindow, on_top: bool) {
     });
 }
 
-/// window-vibrancy 给毛玻璃 NSVisualEffectView 打的 tag（tauri 的 `effects` 内部使用该 crate）
-const BLUR_VIEW_TAG: isize = 91376254;
-
 /// 调整原生毛玻璃层的不透明度（毛玻璃无法用 CSS 控制，必须改 NSView.alphaValue）。
 fn apply_transparency(w: &WebviewWindow, transparency: u32) {
     let w2 = w.clone();
@@ -702,7 +699,7 @@ fn apply_transparency(w: &WebviewWindow, transparency: u32) {
     let _ = w.run_on_main_thread(move || {
         if let Ok(p) = w2.ns_window() {
             let nsw: &NSWindow = unsafe { &*(p as *const NSWindow) };
-            if let Some(blur) = nsw.contentView().and_then(|v| v.viewWithTag(BLUR_VIEW_TAG)) {
+            if let Some(blur) = nsw.contentView().and_then(|v| v.viewWithTag(util::BLUR_VIEW_TAG)) {
                 blur.setAlphaValue(alpha);
                 blur.setHidden(alpha <= 0.0);
             } else {
