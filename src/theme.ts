@@ -32,7 +32,7 @@ export function applyTheme(mode: ThemeMode, transparency: number) {
 }
 
 /** 主窗口用：带持久化，并让原生毛玻璃材质（NSVisualEffectView）跟随白/夜 */
-export function useTheme() {
+export function useAppearance() {
   const [mode, setMode] = useState<ThemeMode>(loadMode);
   const [transparency, setTransparency] = useState<number>(loadTransparency);
 
