@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { Box, Button, IconButton, LinearProgress, Stack, Typography } from "@mui/material";
+import CloseRounded from "@mui/icons-material/CloseRounded";
+import OpenInNewRounded from "@mui/icons-material/OpenInNewRounded";
 import { api, AppMem, fmtBytes, iconUrl, Overview } from "../api";
 import Sparkline, { pushHistory } from "../components/Sparkline";
 
@@ -29,38 +32,47 @@ export default function Mini() {
 
   return (
     <div className="mini-root">
-      <div className="mini-head">
-        <strong>Mac 管家</strong>
-        <span className="grow" />
-        <button className="mini-btn" title="打开主窗口" onClick={() => { api.openMain(); hide(); }}>打开</button>
-        <button className="mini-btn" title="隐藏" onClick={hide}>×</button>
-      </div>
-      <div className="mini-metrics">
+      <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", px: 1.25, pt: 1, pb: 0.5 }}>
+        <Box sx={{ width: 16, height: 16, borderRadius: "5px", display: "grid", placeItems: "center", fontSize: 10, fontWeight: 800, background: "linear-gradient(145deg,#7aa0ff,#3b6cff)" }}>管</Box>
+        <Typography sx={{ fontSize: 12, fontWeight: 700, flex: 1 }}>Mac 管家</Typography>
+        <Button
+          size="small"
+          startIcon={<OpenInNewRounded sx={{ fontSize: "13px !important" }} />}
+          onClick={() => { api.openMain(); hide(); }}
+          sx={{ minHeight: 22, py: 0, px: 1, fontSize: 11, color: "#fff", background: "rgba(255,255,255,.12)", "&:hover": { background: "rgba(255,255,255,.22)" } }}
+        >打开</Button>
+        <IconButton title="隐藏" onClick={hide} sx={{ width: 22, height: 22, p: 0 }}><CloseRounded sx={{ fontSize: 14 }} /></IconButton>
+      </Stack>
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 1, px: 1.25, pt: 0.5, pb: 1 }}>
         <Cell label="CPU" pct={ov?.cpu_usage ?? 0} text={ov ? `${ov.cpu_usage.toFixed(0)}%` : "–"} />
         <Cell label="内存" pct={memPct} text={ov ? `${memPct.toFixed(0)}%` : "–"} />
         <Cell label="磁盘" pct={diskPct} text={disk ? `${diskPct.toFixed(0)}%` : "–"} />
-      </div>
+      </Box>
       <div className="mini-list">
         {apps.map((a) => (
           <div key={a.path} className="mini-app" title={`${a.name} · ${a.pids} 个进程`}>
             <img src={iconUrl(a.path, 24)} width={16} height={16} draggable={false} alt="" />
             <span className="grow ellipsis">{a.name}</span>
-            <span className="mini-wave"><Sparkline values={memHist.current.get(a.path) ?? [a.memory]} height={12} color="#3b6cff" /></span>
-            <span className="muted small">{fmtBytes(a.memory)}</span>
+            <span className="mini-wave"><Sparkline values={memHist.current.get(a.path) ?? [a.memory]} height={12} color="#6b94ff" strokeWidth={1.4} dot={false} /></span>
+            <Typography component="span" sx={{ fontSize: 11, opacity: 0.7, fontVariantNumeric: "tabular-nums", minWidth: 52, textAlign: "right" }}>{fmtBytes(a.memory)}</Typography>
           </div>
         ))}
-        {!apps.length && <div className="muted small">正在采集…</div>}
+        {!apps.length && <Typography sx={{ fontSize: 11, opacity: 0.6 }}>正在采集…</Typography>}
       </div>
     </div>
   );
 }
 
 function Cell({ label, pct, text }: { label: string; pct: number; text: string }) {
-  const tone = pct > 90 ? "bad" : pct > 75 ? "mid" : "ok";
+  const tone = pct > 90 ? "#ef4444" : pct > 75 ? "#f59e0b" : "#10b981";
   return (
-    <div className="mini-cell">
-      <div className="mini-cell-line"><span className="muted small">{label}</span><strong>{text}</strong></div>
-      <div className="wg-bar"><div className={tone} style={{ width: `${Math.min(pct, 100)}%` }} /></div>
-    </div>
+    <Box>
+      <Stack direction="row" sx={{ alignItems: "baseline", justifyContent: "space-between" }}>
+        <Typography sx={{ fontSize: 11, opacity: 0.65 }}>{label}</Typography>
+        <Typography sx={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{text}</Typography>
+      </Stack>
+      <LinearProgress variant="determinate" value={Math.min(pct, 100)}
+        sx={{ mt: 0.4, "& .MuiLinearProgress-bar": { bgcolor: tone, boxShadow: `0 0 6px ${tone}` } }} />
+    </Box>
   );
 }

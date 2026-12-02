@@ -115,7 +115,10 @@ fn open_window(app: &AppHandle, w: &Widget) {
         .effects(EffectsBuilder::new().effect(Effect::HudWindow).state(EffectState::Active).radius(12.0).build())
         .build();
     match built {
-        Ok(win) => on_desktop_level(&win),
+        Ok(win) => {
+            crate::util::force_dark_appearance(&win);
+            on_desktop_level(&win);
+        }
         Err(e) => eprintln!("创建小组件窗口失败: {e}"),
     }
 }

@@ -5,6 +5,28 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// 桌面上的窗口（集合 / 小组件 / 菜单栏面板）固定使用深色外观。
+///
+/// tao 的 `Window::set_theme` 在 macOS 上设置的是整个应用的 `NSApp.appearance`，
+/// 主窗口切换白天 / 夜间时会连带把这里的 `NSVisualEffectView` 材质也变亮，
+/// 而集合背景只有一层很淡的深色叠层，看起来就整块发白了。
+/// 给窗口单独指定 `NSAppearanceNameDarkAqua` 可以覆盖应用级外观。
+#[cfg(target_os = "macos")]
+pub fn force_dark_appearance(w: &tauri::WebviewWindow) {
+    use objc2_app_kit::{NSAppearance, NSAppearanceCustomization, NSAppearanceNameDarkAqua, NSWindow};
+    let w2 = w.clone();
+    let _ = w.run_on_main_thread(move || unsafe {
+        let Ok(p) = w2.ns_window() else { return };
+        let nsw: &NSWindow = &*(p as *const NSWindow);
+        if let Some(app) = NSAppearance::appearanceNamed(&NSAppearanceNameDarkAqua) {
+            nsw.setAppearance(Some(&app));
+        }
+    });
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn force_dark_appearance(_w: &tauri::WebviewWindow) {}
+
 pub fn home() -> PathBuf {
     PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| "/".into()))
 }

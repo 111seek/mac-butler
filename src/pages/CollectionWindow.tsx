@@ -3,6 +3,11 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { startDrag } from "@crabnebula/tauri-plugin-drag";
+import { Box, Button, Fade, IconButton, InputBase, LinearProgress, Paper, Stack, TextField, Typography } from "@mui/material";
+import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
+import MoreHorizRounded from "@mui/icons-material/MoreHorizRounded";
+import LockRounded from "@mui/icons-material/LockRounded";
+import CallMadeRounded from "@mui/icons-material/CallMadeRounded";
 import { api, CItem, Collection, errMsg, fmtBytes, fmtDate, iconUrl, Volume } from "../api";
 
 /** 常用表情：文件夹 / 工作 / 项目类为主，也可以粘贴任意 emoji */
@@ -12,6 +17,12 @@ const EMOJIS = [
   "⚙️", "🧪", "🎨", "📦", "🗄️", "⭐", "🔥", "✅",
   "🕒", "🏠", "📚", "🎓", "🧮", "🔍", "💡", "🔖",
 ];
+
+/** 折叠按钮的箭头朝向：跟随标题栏位置 */
+const CHEVRON_ROT: Record<string, [number, number]> = {
+  // [展开时, 折叠时] 的旋转角度（ExpandMore 默认朝下）
+  top: [0, -90], bottom: [180, 180], left: [90, -90], right: [-90, 90], inside: [0, -90],
+};
 
 /** 悬浮在 Mac 桌面上的单个集合窗口。 */
 export default function CollectionWindow({ id }: { id: string }) {
@@ -28,6 +39,7 @@ export default function CollectionWindow({ id }: { id: string }) {
   /** 背景透明度 0–100（拖动滑块时实时更新，不等整份数据刷新） */
   const [transp, setTransp] = useState(0);
   const kindRef = useRef<string>("");
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const load = useCallback(async () => {
     const c = await api.getCollection(id);
@@ -71,7 +83,11 @@ export default function CollectionWindow({ id }: { id: string }) {
     return () => { uns.forEach((u) => u.then((f) => f())); clearInterval(t); };
   }, [id, load]);
 
-  const flash = (m: string) => { setToast(m); setTimeout(() => setToast(""), 3500); };
+  const flash = (m: string) => {
+    clearTimeout(toastTimer.current);
+    setToast(m);
+    toastTimer.current = setTimeout(() => setToast(""), 3500);
+  };
 
   if (!col) return <div className="cw-root" />;
 
@@ -123,14 +139,14 @@ export default function CollectionWindow({ id }: { id: string }) {
 
   const mode = col.view || "icon";
   const pos = col.title_pos || "top";
-  const side = pos === "left" || pos === "right";
   // 列表 / 迷你样式使用固定的小图标
   const size = mode === "list" ? 20 : mode === "mini" ? 16 : col.icon_size || 48;
   // 标题栏尺寸跟随字号：与 Rust 端 header_h() 的算法保持一致
   const headBase = mode === "mini" ? 24 : 34;
   const ts = col.title_size || (mode === "mini" ? 11 : 13);
   const head = col.title_size ? Math.max(headBase, ts + (mode === "mini" ? 12 : 16)) : headBase;
-  const collapseIcon = side ? (col.collapsed ? (pos === "left" ? "▸" : "◂") : (pos === "left" ? "◂" : "▸")) : col.collapsed ? (pos === "bottom" ? "▴" : "▸") : (pos === "bottom" ? "▴" : "▾");
+  const rot = CHEVRON_ROT[pos] ?? CHEVRON_ROT.top;
+  const btn = mode === "mini" ? 18 : 22;
   const empty = {
     collection: col.catch_all ? "未被其他集合认领的桌面文件会移到这里" : "把桌面文件拖到这里（会从桌面移入集合），或右键设置自动归类规则",
     folder: col.folder ? "这个文件夹是空的，或没有访问权限" : "右键 → 选择文件夹…",
@@ -158,7 +174,7 @@ export default function CollectionWindow({ id }: { id: string }) {
       >
         <span className="cw-dot" />
         {renaming ? (
-          <input
+          <InputBase
             className="cw-rename cw-nodrag"
             autoFocus
             defaultValue={col.name}
@@ -168,35 +184,50 @@ export default function CollectionWindow({ id }: { id: string }) {
               if (e.key === "Enter") (e.target as HTMLInputElement).blur();
               if (e.key === "Escape") setRenaming(false);
             }}
+            sx={{ color: "#fff", font: "inherit", "& input": { p: 0 } }}
           />
         ) : (
           <span className="cw-title cw-nodrag" onDoubleClick={() => !col.locked && setRenaming(true)}>{col.name}</span>
         )}
+        {col.locked && <LockRounded className="cw-lock" sx={{ fontSize: 11, opacity: 0.55 }} />}
         <span className="cw-count">{col.kind === "disk" ? vols.length : items.length}</span>
-        <button className="cw-btn cw-nodrag" title={col.collapsed ? "展开" : "折叠"} onClick={(e) => { e.stopPropagation(); api.setCollapsed(id, !col.collapsed); }}>
-          {collapseIcon}
-        </button>
-        <button className="cw-btn cw-nodrag" title="菜单" onClick={(e) => { e.stopPropagation(); api.popupMenu(id); }}>⋯</button>
+        <IconButton
+          className="cw-btn cw-nodrag"
+          title={col.collapsed ? "展开" : "折叠"}
+          sx={{ width: btn, height: btn, p: 0 }}
+          onClick={(e) => { e.stopPropagation(); api.setCollapsed(id, !col.collapsed); }}
+        >
+          <ExpandMoreRounded sx={{ fontSize: btn - 4, transform: `rotate(${col.collapsed ? rot[1] : rot[0]}deg)`, transition: "transform .2s" }} />
+        </IconButton>
+        <IconButton
+          className="cw-btn cw-nodrag"
+          title="菜单"
+          sx={{ width: btn, height: btn, p: 0 }}
+          onClick={(e) => { e.stopPropagation(); api.popupMenu(id); }}
+        >
+          <MoreHorizRounded sx={{ fontSize: btn - 4 }} />
+        </IconButton>
       </header>
 
       {!col.collapsed && (
         <div className="cw-body">
           {col.kind === "disk" ? (
-            <div className="cw-disks">
+            <Stack spacing={1}>
               {vols.map((v) => {
                 const pct = v.total ? ((v.total - v.available) / v.total) * 100 : 0;
+                const tone = pct > 90 ? "#ff453a" : pct > 75 ? "#ff9f0a" : col.color;
                 return (
-                  <div key={v.mount} className="cw-disk" onDoubleClick={() => api.openPath(v.mount)} title="双击打开">
+                  <Stack key={v.mount} direction="row" spacing={1.25} className="cw-disk" onDoubleClick={() => api.openPath(v.mount)} title="双击打开" sx={{ alignItems: "center" }}>
                     <img src={iconUrl(v.mount, 40)} width={36} height={36} draggable={false} />
-                    <div className="grow">
-                      <div className="cw-disk-name">{v.name}</div>
-                      <div className="cw-bar"><div style={{ width: `${pct}%`, background: pct > 90 ? "#ff453a" : pct > 75 ? "#ff9f0a" : "var(--c)" }} /></div>
-                      <div className="cw-sub">可用 {fmtBytes(v.available)} / 共 {fmtBytes(v.total)}</div>
-                    </div>
-                  </div>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography sx={{ fontSize: 13, fontWeight: 600 }} noWrap>{v.name}</Typography>
+                      <LinearProgress variant="determinate" value={pct} sx={{ my: 0.5, "& .MuiLinearProgress-bar": { bgcolor: tone, boxShadow: `0 0 6px ${tone}` } }} />
+                      <Typography sx={{ fontSize: 11, opacity: 0.75 }}>可用 {fmtBytes(v.available)} / 共 {fmtBytes(v.total)}</Typography>
+                    </Box>
+                  </Stack>
                 );
               })}
-            </div>
+            </Stack>
           ) : items.length ? (
             <div
               className={mode === "icon" ? "cw-grid" : mode === "list" ? "cw-list" : "cw-mini"}
@@ -218,7 +249,7 @@ export default function CollectionWindow({ id }: { id: string }) {
                     ) : (
                       <img src={iconUrl(it.path, size, it.modified)} width={size} height={size} draggable={false} loading="lazy" />
                     )}
-                    {it.is_ref && col.kind === "collection" && <span className="cw-alias">↗</span>}
+                    {it.is_ref && col.kind === "collection" && <span className="cw-alias"><CallMadeRounded sx={{ fontSize: 9 }} /></span>}
                   </div>
                   <div className="cw-name">{it.name}</div>
                   {mode === "list" && (
@@ -235,34 +266,50 @@ export default function CollectionWindow({ id }: { id: string }) {
           )}
         </div>
       )}
+
       {emojiFor && (
-        <div className="cw-modal" onClick={() => setEmojiFor(null)}>
-          <div className="cw-picker" onClick={(e) => e.stopPropagation()}>
-            <div className="cw-picker-head">
-              <span>设置表情</span>
-              <span className="cw-picker-preview">{emojiValue || "—"}</span>
-            </div>
-            <input
-              className="cw-emoji-input"
+        <Box
+          onClick={() => setEmojiFor(null)}
+          sx={{ position: "fixed", inset: 0, zIndex: 20, display: "grid", placeItems: "center", background: "rgba(0,0,0,.4)", p: 1 }}
+        >
+          <Paper onClick={(e) => e.stopPropagation()} sx={{ width: "min(320px, 100%)", p: 1.5, borderRadius: "14px", textShadow: "none", display: "flex", flexDirection: "column", gap: 1.25 }}>
+            <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
+              <Typography sx={{ fontSize: 13, fontWeight: 650 }}>设置表情</Typography>
+              <Typography sx={{ fontSize: 22, lineHeight: 1 }}>{emojiValue || "—"}</Typography>
+            </Stack>
+            <TextField
+              size="small"
               placeholder="也可以直接粘贴任意 emoji"
               value={emojiValue}
               autoFocus
               onChange={(e) => setEmojiValue(e.target.value)}
             />
-            <div className="cw-egrid">
+            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: 0.4, maxHeight: 168, overflowY: "auto" }}>
               {EMOJIS.map((em) => (
-                <button key={em} className={emojiValue === em ? "on" : ""} onClick={() => setEmojiValue(em)}>{em}</button>
+                <IconButton
+                  key={em}
+                  onClick={() => setEmojiValue(em)}
+                  sx={{
+                    fontSize: 18, lineHeight: 1, p: 0.6, borderRadius: "8px",
+                    border: "1px solid transparent",
+                    ...(emojiValue === em ? { background: "rgba(255,255,255,.22)", borderColor: "rgba(255,255,255,.3)" } : {}),
+                  }}
+                >{em}</IconButton>
               ))}
-            </div>
-            <div className="cw-picker-actions">
-              <button onClick={() => setEmojiFor(null)}>取消</button>
-              <button className="danger" onClick={async () => { await api.setItemEmoji(emojiFor, null); setEmojiFor(null); }}>恢复图标</button>
-              <button className="primary" onClick={async () => { await api.setItemEmoji(emojiFor, emojiValue); setEmojiFor(null); }}>保存</button>
-            </div>
-          </div>
-        </div>
+            </Box>
+            <Stack direction="row" spacing={0.75} sx={{ justifyContent: "flex-end" }}>
+              <Button size="small" variant="outlined" color="inherit" onClick={() => setEmojiFor(null)}>取消</Button>
+              <Button size="small" color="error" onClick={async () => { await api.setItemEmoji(emojiFor, null); setEmojiFor(null); }}>恢复图标</Button>
+              <Button size="small" variant="contained" onClick={async () => { await api.setItemEmoji(emojiFor, emojiValue); setEmojiFor(null); }}>保存</Button>
+            </Stack>
+          </Paper>
+        </Box>
       )}
-      {toast && <div className="cw-toast">{toast}</div>}
+      <Fade in={!!toast}>
+        <Paper className="cw-toast" sx={{ borderRadius: "10px", px: 1.25, py: 0.75, textShadow: "none" }}>
+          <Typography sx={{ fontSize: 11.5 }}>{toast}</Typography>
+        </Paper>
+      </Fade>
     </div>
   );
 }
