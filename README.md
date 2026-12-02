@@ -6,11 +6,12 @@
 
 把桌面文件收进浮在壁纸上的「集合」，顺手清理垃圾、卸载应用、盯住 CPU 和内存。
 
-Tauri 2 构建 · DMG 2.3 MB · 空载约 30 MB 内存
+Tauri 2 + React 19 + Material UI · DMG 2.2 MB · 空载约 30 MB 内存
 
 ![platform](https://img.shields.io/badge/macOS-12%2B%20%C2%B7%20Apple%20Silicon-000000?logo=apple&logoColor=white)
 ![tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)
 ![react](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![mui](https://img.shields.io/badge/Material%20UI-9-007FFF?logo=mui&logoColor=white)
 ![rust](https://img.shields.io/badge/Rust-2021-000000?logo=rust&logoColor=white)
 ![release](https://img.shields.io/github/v/release/111seek/mac-butler?color=brightgreen)
 ![downloads](https://img.shields.io/github/downloads/111seek/mac-butler/total)
@@ -18,7 +19,7 @@ Tauri 2 构建 · DMG 2.3 MB · 空载约 30 MB 内存
 
 </div>
 
-<img src="docs/screenshots/01-overview.png" alt="Mac 管家主界面：系统概览与资源占用" width="100%">
+<img src="docs/screenshots/01-overview.png" alt="Mac 管家主界面：系统概览、资源占用与健康分" width="100%">
 
 ---
 
@@ -30,7 +31,19 @@ Mac 管家想把这两件事合到一个轻量工具里，并且立三条规矩�
 
 - **不激进** —— 不做 `purge` 释放内存这种效果存疑的操作，不「一键加速」，每个动作都能说清做了什么。
 - **可恢复** —— 所有删除走废纸篓，整理和归类都能撤销，启动项用 `launchctl disable` 而不是删 plist。
-- **够轻** —— Tauri 用系统 WebKit，安装包 2.3 MB、空载 30 MB，不像 Electron 那样一装几百兆。
+- **够轻** —— Tauri 用系统 WebKit，安装包 2.2 MB、应用包 4.1 MB、空载 30 MB 左右，不像 Electron 那样一装几百兆。
+
+---
+
+## 0.8 做了什么：界面推倒重做
+
+0.6 之前的界面是手写 CSS 一点点堆出来的，控件各写一套，深色模式靠覆盖样式，越加越难维护。0.8 把整套 UI 迁到了 **Material UI 9 + Emotion**，并重新定义了「玻璃」这层材质：
+
+- **统一的玻璃材质** —— 侧边栏、卡片、列表、表格、按钮、分段控件共用一套 CSS 变量（`--panel` / `--glass-line` / `--blur` / `--o`）。改一处，全应用跟着变。
+- **白 / 夜切换 + 透明度滑块** —— 主窗口左下角直接切，透明度 0–90% 实时生效。因为材质引用的是 CSS 变量而不是主题对象，拖滑块不需要重建主题。
+- **真毛玻璃** —— 主窗口开 `transparent` + `underWindowBackground`，底下是系统 `NSVisualEffectView`，不是用半透明色块假装。
+- **桌面窗口固定深色** —— 集合、小组件、菜单栏面板始终是暗色玻璃。切到白天模式时，窗口级 `NSAppearance` 单独指定 `DarkAqua`，覆盖应用级外观。
+- **统一反馈** —— 原生 `confirm` 换成统一的确认对话框，页内提示换成 Snackbar，危险操作红色实心按钮。
 
 ---
 
@@ -44,34 +57,32 @@ Mac 管家想把这两件事合到一个轻量工具里，并且立三条规矩�
 
 *桌面上同时开着几个集合。文件已经在集合里了，桌面本身是空的——为了展示效果，图中文件名做了模糊处理。*
 
-
 - **像桌面图标，不像窗口**：无边框毛玻璃，不进 Dock、不进 Cmd+Tab、不进调度中心，跨 Space 常驻，点「置于前方」才浮到最上层。
 - **四种形态**：集合（收纳盒子）、文件夹合集（映射任意文件夹）、拖拽释放框（临时中转，清空即回桌面）、硬盘面板（磁盘容量与快捷入口）。
 - **文件只存一份**：拖进集合是真的移动到 `~/桌面集合/<集合名>/`，桌面上不再重复；集合之间拖动也是移动；拖出到 Finder 后集合里不再保留。
+- **自定义表情**：右键文件 →「设置表情…」，用 emoji 替代系统图标，内置常用表情网格，也能直接粘贴任意 emoji。文件在桌面和集合之间移动、撤销时，表情跟着走。
+- **桌面快捷方式**：右键菜单里的可选开关，在 `~/Desktop/桌面集合` 建软链接指向 `~/桌面集合`。网页和应用的文件选择框就能从「桌面」直接进去——这是「文件不放在桌面」的必要补丁。
 - **自动归类**：按扩展名 / 关键字 / 文件夹 / 兜底规则，1.5 秒内把桌面上新落地的文件收进对应集合。开启前先「预演」，列出哪些文件会去哪个集合，确认后才动手。
 - **FSEvents 实时响应**：直接监听桌面与集合目录，文件一变就刷新，后台轮询降级为 30 秒兜底。
 - **布局手感**：拖到边缘 18px 内自动吸附（拖动过程中实时吸附，不等松手）、可锁定位置、每个集合独立透明度、标题栏可放上下左右四边、图标 / 列表 / 迷你三种显示方式。
 - **可撤销**：最近 200 次文件移动（放入 / 自动归类 / 移回桌面 / 拖出）逐条可撤销。
-- **隐藏系统桌面图标**：一个开关换一张干净壁纸，走 `defaults write com.apple.finder CreateDesktop`，要确认才执行。
+- **隐藏系统桌面图标**：集合右键菜单里的开关，一键换一张干净壁纸，走 `defaults write com.apple.finder CreateDesktop`，要确认才执行。
 
-<p align="center">
-  <img src="docs/screenshots/02-collections.png" alt="桌面集合管理页：四种集合类型与全局开关" width="49%">
-  <img src="docs/screenshots/03-collection-config.png" alt="每个集合可单独配置透明度、标题位置、显示方式与归类规则" width="49%">
-</p>
+<img src="docs/screenshots/02-collections.png" alt="桌面集合管理页：创建集合、自动归类开关、最近移动与未归入文件" width="100%">
 
-*左：四种集合类型与全局开关。右：每个集合都能单独调透明度、标题位置、显示方式和归类规则。*
+*管理页只留桌面上做不了的事：新建集合、自动归类（含预演）、登录自启、图标缓存。外观、颜色、透明度、字号、标题位置、锁定、打开目录这些，都在集合上右键改——不重复放两套入口。*
 
 ### 二、系统管家
 
 | 能力 | 说明 |
 |---|---|
-| 垃圾清理 | 应用缓存、用户日志、Xcode DerivedData、iOS 备份、npm 缓存、下载中的安装包；分组勾选、展开明细、移到废纸篓 |
+| 系统概览 | CPU / 内存 / 磁盘三张卡、实时负载曲线（最近 2 分钟、每 2 秒采样、60 个点）、健康分（综合 CPU / 内存 / 磁盘）、应用内存排行（按 `.app` 聚合子进程，带迷你曲线，可一键放上桌面）、进程 Top 15 |
+| 垃圾清理 | 应用缓存、用户日志、Xcode DerivedData、iOS 备份、npm 缓存、下载中的安装包、废纸篓；分组可折叠，支持全选 / 半选，非推荐项标「需确认」，确认后一次性移入废纸篓 |
 | 大文件 | 按 100MB / 500MB / 1GB / 4GB 筛选用户目录，直接看能腾出多少空间 |
-| 应用卸载 | 扫描 `/Applications`，按 Bundle ID 找 `~/Library` 下的数据、缓存、偏好、容器、登录代理残留，应用和残留一起清 |
-| 重复文件 | 大小 → 首块哈希 → 全文哈希三级过滤，按可释放空间排序，默认每组保留第一份 |
-| 浏览器缓存 | Chrome / Edge / Safari / Firefox / Arc，运行中的浏览器拒绝清理 |
-| 启动项 | 登录项可移除，`~/Library/LaunchAgents` 可开关（`launchctl disable`，可逆），`/Library/Launch*` 只读展示 |
-| 资源监控 | CPU / 内存 / 磁盘仪表盘、健康分、进程 Top 15，按内存或 CPU 排序，可结束进程 |
+| 应用卸载 | 扫描 `/Applications`，按 Bundle ID 找 `~/Library` 下的数据、缓存、偏好、容器、登录代理残留；残留明细逐项列在确认框里，应用和残留一起清 |
+| 重复文件 | 大小 → 首块哈希 → 全文哈希三级过滤，按可释放空间排序，默认每组保留最早的一份，支持「全部选中多余」；整组都被选中时给出警告 |
+| 浏览器缓存 | Chrome / Edge / Safari / Firefox / Arc，卡片化展示，运行中的浏览器拒绝清理 |
+| 启动项 | 统计卡先看有多少项、几项可关；登录项可移除，`~/Library/LaunchAgents` 可开关（`launchctl disable`，可逆），`/Library/Launch*` 只读展示 |
 
 <img src="docs/screenshots/05-cleaner.png" alt="垃圾清理页：按分组列出可清理内容与体积" width="100%">
 
@@ -80,7 +91,7 @@ Mac 管家想把这两件事合到一个轻量工具里，并且立三条规矩�
 ### 三、常驻与小组件
 
 - **菜单栏**：托盘直接显示 `CPU% · 内存%`；左键弹出迷你面板（首次点击才创建窗口，平时不占内存），右键是完整菜单。
-- **桌面小组件**：系统概览 / 内存排行两种，和集合同层浮在桌面上，小 / 中 / 大三档，也能拖边缘自定义大小。
+- **桌面小组件**：系统概览 / 内存排行两种，和集合同层浮在桌面上，小 / 中 / 大三档，也能拖边缘自定义大小。内存排行用保留最近 40 次采样的平滑曲线，不再是静态进度条。
 - **内存排行**：按 `.app` 包聚合多进程内存，一个浏览器开十几个进程也不会误判成十几个「大户」。
 - **开机自启**：写入 `~/Library/LaunchAgents`，无需签名即可生效。
 
@@ -90,11 +101,17 @@ Mac 管家想把这两件事合到一个轻量工具里，并且立三条规矩�
 
 ### 下载 DMG
 
-**[⬇ 下载 MacButler_0.6.2_aarch64.dmg（2.3 MB）](https://github.com/111seek/mac-butler/releases/download/v0.6.2/MacButler_0.6.2_aarch64.dmg)**
+**[⬇ 下载 MacButler_0.8.0_aarch64.dmg（2.2 MB）](https://github.com/111seek/mac-butler/releases/download/v0.8.0/MacButler_0.8.0_aarch64.dmg)**
 
 双击挂载，把「Mac 管家」拖进「应用程序」。历史版本在 [Releases](https://github.com/111seek/mac-butler/releases)。
 
 **系统要求**：macOS 12.0+，Apple Silicon（arm64）。
+
+校验值：
+
+```
+SHA256  a25ce8715cc4b15a4c1d11167d68e83c2329dccae7c8d0e2412d4904eff9129c
+```
 
 #### 首次打开：Gatekeeper 会拦一次
 
@@ -162,14 +179,16 @@ Mac 管家需要动桌面文件、读废纸篓、管启动项，所以会碰到�
 | 桌面壳 | Tauri 2（`macos-private-api`、`tray-icon`、`tauri-plugin-drag`） |
 | 后端 | Rust 2021，`sysinfo` / `plist` / `trash` / `objc2-app-kit` |
 | 前端 | React 19 + TypeScript + Vite |
+| 界面 | Material UI 9 + Emotion，自定义玻璃主题（`src/ui/muiTheme.ts`） |
 | 原生交互 | `objc2` + AppKit 直接操作 `NSWindow`、`NSVisualEffectView`、`NSWorkspace`、`NSEvent`、`FSEvents` |
 
 ```
 ┌──────────────────────── Tauri App ────────────────────────┐
-│  WebView (React 19)                                       │
+│  WebView (React 19 + MUI)                                 │
 │   Dashboard · Collections · CollectionWindow · Cleaner    │
 │   Startup · Tools · Mini · WidgetWindow                   │
 │        │  src/api.ts —— 类型化 invoke 封装                │
+│        │  src/theme.ts —— 白/夜 + 透明度 → CSS 变量        │
 │  ──────┼────────────── IPC (invoke / JSON) ───────────────│
 │  Rust  ▼                                                  │
 │   lib.rs        命令注册、托盘、权限检测                    │
@@ -184,7 +203,7 @@ Mac 管家需要动桌面文件、读废纸篓、管启动项，所以会碰到�
 │   browsers.rs   浏览器缓存                                 │
 │   startup.rs    plist 解析、launchctl、登录项               │
 │   autostart.rs  LaunchAgent 自启                           │
-│   util.rs       路径白名单、磁盘占用统计、命令执行            │
+│   util.rs       路径白名单、磁盘占用统计、强制暗色外观        │
 └───────────────────────────────────────────────────────────┘
 ```
 
@@ -194,6 +213,7 @@ Mac 管家需要动桌面文件、读废纸篓、管启动项，所以会碰到�
 - **耗时操作全部 `async`**，跑在 Tauri 线程池，不阻塞 UI。
 - **后台线程合并**：松手吸附、节流写盘、目录检查合并成 1 个轮询线程；FSEvents 接管实时性后，轮询只做兜底。
 - **图标缓存有预算**：内存缓存 16 MB 上限（不是按张数），磁盘缓存启动时清 14 天未用的。
+- **玻璃材质变量化**：透明度滑块只改 `<html>` 上的 `--o`，MUI 主题不重建，所以拖动是实时的。
 - **release 编译**：`lto + strip + codegen-units=1 + panic=abort`，为体积和内存让路。
 
 ---
@@ -206,10 +226,13 @@ mac-butler/
 ├── docs/screenshots/       README 用的界面截图
 ├── src/                    React 前端
 │   ├── api.ts              Rust 命令的类型化封装
-│   ├── App.tsx             侧边栏 + 路由 + 权限状态
+│   ├── App.tsx             侧边栏 + 路由 + 权限状态 + 白夜/透明度
+│   ├── theme.ts            主题模式与玻璃透明度（写 CSS 变量）
+│   ├── ui/                 muiTheme / Glass（页头、分区、折叠、扫描态）/ feedback（确认框、Snackbar）
+│   ├── components/         Sparkline（迷你曲线）
 │   ├── pages/              Dashboard / Collections / CollectionWindow
 │   │                       Cleaner / Startup / Tools / Mini / WidgetWindow
-│   └── styles.css          macOS 风格样式（含深色模式）
+│   └── styles.css          桌面窗口、集合图标等无法用 MUI 表达的部分
 └── src-tauri/              Rust 后端
     ├── Cargo.toml / tauri.conf.json / capabilities/ / icons/
     └── src/                见上方架构图
@@ -226,14 +249,18 @@ mac-butler/
 - [x] v0.3 桌面悬浮集合（透明窗口、拖放移动、自动归类）
 - [x] v0.4 集合外观：透明度、吸附、标题位置、显示方式
 - [x] v0.5 锁定、资源占用优化、最近移动撤销
-- [x] v0.6 开机自启、菜单栏迷你面板、FSEvents、桌面小组件
+- [x] v0.6 开机自启、菜单栏迷你面板、FSEvents、桌面小组件、自定义 emoji、桌面快捷方式
+- [x] v0.7 液态玻璃主题、内存波浪曲线、可折叠分区、真毛玻璃
+- [x] v0.8 界面迁移到 Material UI，玻璃风格重做，概览加实时负载曲线与健康分
 - [ ] v1.0 Developer ID 签名 + 公证、自动更新、privileged helper、上架外分发
 
 ---
 
 ## 已知限制
 
-- 放进集合的文件实际位于 `~/桌面集合/`，其他应用按旧桌面路径访问会找不到——这是「只存一份」的代价。
+- 放进集合的文件实际位于 `~/桌面集合/`，其他应用按旧桌面路径访问会找不到——这是「只存一份」的代价。可以打开「桌面快捷方式」开关缓解。
+- **自定义表情只影响 Mac 管家内的显示**，不会改 Finder 里文件的真实图标。
+- 白 / 夜开关只作用于主窗口；桌面集合、小组件、菜单栏面板固定为深色玻璃，避免浅色模式下文字压不住壁纸。
 - 登录项通过 AppleScript 读取，macOS 13+ 由 `SMAppService` 注册的后台项目不会出现在列表里（需要 `sfltool dumpbtm`，要 root）。
 - 开启 `macOSPrivateApi` 后不能上架 Mac App Store；本项目本身也需要完全磁盘访问与非沙盒文件操作，所以走 DMG 分发，和同类产品一致。
 - 目前只提供 arm64 构建。
@@ -263,7 +290,7 @@ $99 真正买到的**不只是少一个弹窗**，而是另外三件事：
 
 Issue 和 PR 都欢迎。动手前建议先读 [`docs/DESIGN.md`](docs/DESIGN.md)，里面有窗口层级、权限、性能预算这些容易踩坑的结论，能省不少时间。
 
-提 PR 时请保持这几条：删除动作必须走废纸篓、新增的清理路径必须纳入白名单校验、不要引入阻塞 UI 的同步命令。
+提 PR 时请保持这几条：删除动作必须走废纸篓、新增的清理路径必须纳入白名单校验、不要引入阻塞 UI 的同步命令、界面改动走 `src/ui` 里的玻璃主题不要另写一套样式。
 
 ---
 

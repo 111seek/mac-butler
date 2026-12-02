@@ -129,6 +129,20 @@
 - 移除「扩展名」「文件名包含」输入（数据字段保留，已有规则仍生效）。
 - 主窗口改为系统材质真毛玻璃：`transparent: true` + `windowEffects: underWindowBackground`，页面背景透明，面板半透明叠加。
 
+### v0.7.2 / v0.7.3：材质收口与白夜开关
+- 去掉背景渐变与漂移光斑（GPU 开销与「玻璃」观感都不划算），改平色底 + 半透明面板。
+- 玻璃材质全部变量化（`--o` / `--panel` / `--blur` / `--glass-line`），侧边栏加白/夜开关与透明度滑块（0–90%，默认 45），调滑块只写 CSS 变量、不重建主题。
+- 透明度过高时文字压不住壁纸，所以上限锁在 90。
+
+### v0.8.0：迁移到 Material UI
+- 引入 `@mui/material` + `@emotion` + `@mui/icons-material`，手写控件（按钮、表格、开关、对话框、Tabs）全部替换；`styles.css` 从 546 行降到约 270 行，只留桌面窗口、集合图标这类 MUI 表达不了的部分。
+- 自定义玻璃主题 `src/ui/muiTheme.ts`：颜色与排版在主题里，材质引用 CSS 变量，白/夜切换 + 透明度滑块共用同一套。
+- 亮色模式加淡紫/淡粉弥散渐变底，避免纯白玻璃发灰；暗色保持中性。
+- 统一 `ConfirmDialog` + `Snackbar`（`src/ui/feedback.tsx`）替代原生 `confirm` 与页内提示。
+- 五个页面重做：概览加实时负载趋势图（自绘，60 个采样点）与健康分环；清理分组可折叠、支持半选；启动项加统计卡与乐观切换；卸载残留明细进确认框；查重加「全部选中多余」与整组警告；浏览器缓存卡片化。
+- 桌面集合窗口、小组件、菜单栏面板同步迁到 MUI，固定 `deskTheme` 暗色。
+- **坑**：`tao` 的 `Window::set_theme` 在 macOS 上设的是 `NSApp.appearance`（应用级）。主窗口切白天时，桌面窗口的 `NSVisualEffectView` 也跟着变亮，28% 深色叠层压不住，整块发白。修法：新增 `util::force_dark_appearance`，给集合 / 小组件 / 迷你面板单独指定 `NSAppearanceNameDarkAqua`（窗口级设置不受 NSApp 影响），前端同时固定 `data-theme="dark"`。
+
 ## 3. 架构
 
 ```
