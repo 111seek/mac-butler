@@ -19,7 +19,7 @@ Tauri 2 + React 19 + Material UI · DMG 2.2 MB · 空载约 30 MB 内存
 
 </div>
 
-<img src="docs/screenshots/01-overview.png" alt="Mac 管家主界面：系统概览、资源占用与健康分" width="100%">
+<img src="docs/screenshots/01-overview.jpg" alt="Mac 管家主界面：系统概览、资源占用与健康分" width="100%">
 
 ---
 
@@ -68,7 +68,7 @@ Mac 管家想把这两件事合到一个轻量工具里，并且立三条规矩�
 - **可撤销**：最近 200 次文件移动（放入 / 自动归类 / 移回桌面 / 拖出）逐条可撤销。
 - **隐藏系统桌面图标**：集合右键菜单里的开关，一键换一张干净壁纸，走 `defaults write com.apple.finder CreateDesktop`，要确认才执行。
 
-<img src="docs/screenshots/02-collections.png" alt="桌面集合管理页：创建集合、自动归类开关、最近移动与未归入文件" width="100%">
+<img src="docs/screenshots/02-collections.jpg" alt="桌面集合管理页：创建集合、自动归类开关、最近移动与未归入文件" width="100%">
 
 *管理页只留桌面上做不了的事：新建集合、自动归类（含预演）、登录自启、图标缓存。外观、颜色、透明度、字号、标题位置、锁定、打开目录这些，都在集合上右键改——不重复放两套入口。*
 
@@ -84,7 +84,7 @@ Mac 管家想把这两件事合到一个轻量工具里，并且立三条规矩�
 | 浏览器缓存 | Chrome / Edge / Safari / Firefox / Arc，卡片化展示，运行中的浏览器拒绝清理 |
 | 启动项 | 统计卡先看有多少项、几项可关；登录项可移除，`~/Library/LaunchAgents` 可开关（`launchctl disable`，可逆），`/Library/Launch*` 只读展示 |
 
-<img src="docs/screenshots/05-cleaner.png" alt="垃圾清理页：按分组列出可清理内容与体积" width="100%">
+<img src="docs/screenshots/05-cleaner.jpg" alt="垃圾清理页：按分组列出可清理内容与体积" width="100%">
 
 *清理项按分组列出体积，勾选后一次性移到废纸篓——不是直接删。*
 
