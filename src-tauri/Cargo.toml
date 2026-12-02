@@ -13,7 +13,7 @@ tauri-build = { version = "2.7.6", features = [] }
 
 [dependencies]
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWorkspace", "NSImage", "NSWindow", "NSResponder", "NSGraphicsContext", "NSBitmapImageRep", "NSImageRep", "NSGraphics", "objc2-core-foundation", "NSAlert", "NSButton", "NSControl", "NSView", "NSApplication", "NSOpenPanel", "NSSavePanel", "NSPanel", "NSEvent", "NSScreen"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWorkspace", "NSImage", "NSWindow", "NSResponder", "NSGraphicsContext", "NSBitmapImageRep", "NSImageRep", "NSGraphics", "objc2-core-foundation", "NSAlert", "NSButton", "NSControl", "NSView", "NSApplication", "NSOpenPanel", "NSSavePanel", "NSPanel", "NSEvent", "NSScreen", "NSAppearance"] }
 objc2-foundation = "0.3"
 plist = "1.10.4"
 serde = { version = "1.0.229", features = ["derive"] }

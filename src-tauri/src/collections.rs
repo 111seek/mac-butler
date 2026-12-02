@@ -736,6 +736,7 @@ fn open_window(app: &AppHandle, c: &Collection, on_top: bool, rename: bool) {
         .build();
     match built {
         Ok(w) => {
+            util::force_dark_appearance(&w);
             apply_level(&w, on_top);
             apply_transparency(&w, c.transparency);
         }

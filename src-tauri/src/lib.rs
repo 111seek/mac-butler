@@ -196,7 +196,7 @@ fn create_mini(app: &tauri::AppHandle) -> tauri::Result<()> {
     if app.get_webview_window("mini").is_some() {
         return Ok(());
     }
-    WebviewWindowBuilder::new(app, "mini", WebviewUrl::App("index.html#/mini".into()))
+    let mini = WebviewWindowBuilder::new(app, "mini", WebviewUrl::App("index.html#/mini".into()))
         .title("Mac 管家")
         .inner_size(320.0, 224.0)
         .decorations(false)
@@ -209,6 +209,7 @@ fn create_mini(app: &tauri::AppHandle) -> tauri::Result<()> {
         .visible_on_all_workspaces(true)
         .effects(EffectsBuilder::new().effect(Effect::HudWindow).state(EffectState::Active).radius(14.0).build())
         .build()?;
+    crate::util::force_dark_appearance(&mini);
     Ok(())
 }
 

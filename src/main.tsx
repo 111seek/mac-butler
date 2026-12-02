@@ -16,7 +16,11 @@ const wg = location.hash.match(/^#\/widget\/([^?]+)/);
 const mini = location.hash.startsWith("#/mini");
 if (cw || wg) document.documentElement.classList.add("cw");
 else if (mini) document.documentElement.classList.add("mini");
-else {
+if (cw || wg || mini) {
+  // 桌面窗口固定深色：不跟随主窗口的白/夜开关（原生窗口外观也由 Rust 端锁定）
+  document.documentElement.dataset.theme = "dark";
+  document.documentElement.style.colorScheme = "dark";
+} else {
   document.documentElement.classList.add("glass");
   // 首帧前就套上保存的白/夜与透明度，避免闪一下默认配色
   applyTheme(loadMode(), loadTransparency());
