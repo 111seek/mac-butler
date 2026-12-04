@@ -4,21 +4,22 @@ import type { ThemeMode } from "../theme";
 /**
  * 玻璃风格 MUI 主题。
  * 颜色以外的「玻璃材质」全部引用 styles.css 里的 CSS 变量（--panel / --glass-line / --hi / --shadow / --blur / --o），
- * 所以拖动透明度滑块时只改 <html> 上的 --o，不需要重建主题。
+ * 窗口透明度在原生窗口层处理，不需要重建主题。
  */
 export const PRIMARY = "#3b6cff";
 
 const FONT = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif';
 
-export function createGlassTheme(mode: ThemeMode): Theme {
+export function createGlassTheme(mode: ThemeMode, warm = false): Theme {
   const dark = mode === "dark";
-  const text = dark ? "#f1f4fe" : "#202942";
-  const muted = dark ? "#a5afc5" : "#505e79";
+  const accent = warm ? (dark ? "#FF7A2F" : "#a94714") : PRIMARY;
+  const text = warm ? (dark ? "#F5EFE6" : "#2c231b") : (dark ? "#f1f4fe" : "#202942");
+  const muted = warm ? (dark ? "#b6aba0" : "#6d5b4d") : (dark ? "#a5afc5" : "#505e79");
 
   return createTheme({
     palette: {
       mode,
-      primary: { main: PRIMARY, light: "#6b94ff", dark: "#2a52d6", contrastText: "#fff" },
+      primary: { main: accent, light: warm ? "#FF7A2F" : "#6b94ff", dark: warm ? "#a94714" : "#2a52d6", contrastText: warm && dark ? "#20150f" : "#fff" },
       success: { main: "#34c759" },
       warning: { main: "#ff9f0a" },
       error: { main: "#ff3b30" },
@@ -28,7 +29,7 @@ export function createGlassTheme(mode: ThemeMode): Theme {
       background: { default: "transparent", paper: dark ? "#161b28" : "#fdfdff" },
       action: {
         hover: dark ? "rgba(255,255,255,0.07)" : "rgba(20,30,60,0.05)",
-        selected: alpha(PRIMARY, dark ? 0.24 : 0.12),
+        selected: alpha(accent, dark ? 0.24 : 0.12),
       },
     },
     shape: { borderRadius: 12 },
@@ -36,8 +37,8 @@ export function createGlassTheme(mode: ThemeMode): Theme {
       fontFamily: FONT,
       htmlFontSize: 14,
       fontSize: 14,
-      h1: { fontSize: 24, fontWeight: 700, letterSpacing: -0.3 },
-      h2: { fontSize: 17, fontWeight: 650 },
+      h1: { fontSize: 24, fontWeight: warm ? 500 : 700, letterSpacing: -0.3 },
+      h2: { fontSize: warm ? 15 : 17, fontWeight: warm ? 500 : 650 },
       h3: { fontSize: 15, fontWeight: 600 },
       subtitle1: { fontSize: 14, fontWeight: 600 },
       subtitle2: { fontSize: 13, fontWeight: 600 },
@@ -60,7 +61,7 @@ export function createGlassTheme(mode: ThemeMode): Theme {
             boxShadow: "var(--shadow), var(--hi)",
             transition: "background-color .3s ease, border-color .3s ease",
           },
-          rounded: { borderRadius: 20 },
+          rounded: { borderRadius: warm ? 24 : 20 },
         },
       },
       MuiCard: { defaultProps: { elevation: 0 } },
@@ -77,7 +78,7 @@ export function createGlassTheme(mode: ThemeMode): Theme {
                   boxShadow: `0 8px 20px ${alpha("#ff3b30", 0.3)}, inset 0 1px 0 rgba(255,255,255,.4)`,
                   "&:hover": { boxShadow: `0 10px 26px ${alpha("#ff3b30", 0.4)}, inset 0 1px 0 rgba(255,255,255,.4)` },
                 }
-              : {
+              : warm ? { background: accent, boxShadow: "none" } : {
                   background: `linear-gradient(180deg, ${alpha("#6b94ff", 0.98)}, ${alpha("#3d66f2", 0.98)})`,
                   boxShadow: `0 8px 20px ${alpha(PRIMARY, 0.35)}, inset 0 1px 0 rgba(255,255,255,.45)`,
                   "&:hover": { boxShadow: `0 10px 26px ${alpha(PRIMARY, 0.45)}, inset 0 1px 0 rgba(255,255,255,.45)` },
@@ -85,9 +86,9 @@ export function createGlassTheme(mode: ThemeMode): Theme {
           outlined: {
             background: "var(--panel-strong)",
             borderColor: "var(--glass-line)",
-            backdropFilter: "blur(20px) saturate(180%)",
+            backdropFilter: warm ? "var(--blur)" : "blur(20px) saturate(180%)",
             boxShadow: "0 2px 8px rgba(0,0,0,.06), var(--hi)",
-            "&:hover": { borderColor: alpha(PRIMARY, 0.5), background: "var(--panel-strong)" },
+            "&:hover": { borderColor: alpha(accent, 0.5), background: "var(--panel-strong)" },
           },
           colorInherit: { color: text },
           text: { "&:hover": { background: "var(--hover)" } },
@@ -148,7 +149,7 @@ export function createGlassTheme(mode: ThemeMode): Theme {
           switchBase: {
             padding: 3,
             "&.Mui-checked": { transform: "translateX(18px)", color: "#fff" },
-            "&.Mui-checked + .MuiSwitch-track": { opacity: 1, background: "#34c759" },
+            "&.Mui-checked + .MuiSwitch-track": { opacity: 1, background: warm ? accent : "#34c759" },
             "&.Mui-disabled + .MuiSwitch-track": { opacity: 0.35 },
           },
           thumb: { width: 22, height: 22, background: "#fff", boxShadow: "0 2px 6px rgba(0,0,0,.28)" },
@@ -167,7 +168,7 @@ export function createGlassTheme(mode: ThemeMode): Theme {
           thumb: {
             width: 18, height: 18, background: "#fff",
             border: "0.5px solid rgba(0,0,0,.12)", boxShadow: "0 2px 6px rgba(0,0,0,.28)",
-            "&:hover, &.Mui-focusVisible, &.Mui-active": { boxShadow: `0 0 0 6px ${alpha(PRIMARY, 0.18)}` },
+            "&:hover, &.Mui-focusVisible, &.Mui-active": { boxShadow: `0 0 0 6px ${alpha(accent, 0.18)}` },
             "&::before": { display: "none" },
           },
         },
@@ -204,9 +205,9 @@ export function createGlassTheme(mode: ThemeMode): Theme {
         styleOverrides: {
           root: {
             borderRadius: 999, background: "var(--field)",
-            backdropFilter: "blur(20px) saturate(170%)",
+            backdropFilter: warm ? "var(--blur)" : "blur(20px) saturate(170%)",
             "& .MuiOutlinedInput-notchedOutline": { borderColor: "var(--glass-line)" },
-            "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: alpha(PRIMARY, 0.45) },
+            "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: alpha(accent, 0.45) },
             "&.MuiInputBase-adornedStart": { paddingLeft: 12 },
             "&.MuiInputBase-adornedStart .MuiOutlinedInput-input": { paddingLeft: 0 },
           },
@@ -228,7 +229,7 @@ export function createGlassTheme(mode: ThemeMode): Theme {
           paper: {
             borderRadius: 24, padding: 4,
             background: dark ? "rgba(36,38,48,.82)" : "rgba(255,255,255,.80)",
-            backdropFilter: "blur(40px) saturate(190%)",
+            backdropFilter: warm ? "var(--blur)" : "blur(40px) saturate(190%)",
           },
         },
       },
@@ -254,7 +255,7 @@ export function createGlassTheme(mode: ThemeMode): Theme {
           root: {
             borderRadius: 14, color: text, fontSize: 13,
             background: dark ? "rgba(44,46,58,.88)" : "rgba(255,255,255,.88)",
-            backdropFilter: "blur(30px) saturate(190%)",
+            backdropFilter: warm ? "var(--blur)" : "blur(30px) saturate(190%)",
             border: "1px solid var(--glass-line)", boxShadow: "var(--shadow), var(--hi)",
           },
         },

@@ -5,7 +5,7 @@ import App from "./App";
 import CollectionWindow from "./pages/CollectionWindow";
 import WidgetWindow from "./pages/WidgetWindow";
 import Mini from "./pages/Mini";
-import { applyTheme, loadMode, loadTransparency } from "./theme";
+import { applyTheme, loadMode } from "./theme";
 import { deskTheme } from "./ui/muiTheme";
 import "./styles.css";
 
@@ -14,26 +14,23 @@ import "./styles.css";
 const cw = location.hash.match(/^#\/collection\/([^?]+)/);
 const wg = location.hash.match(/^#\/widget\/([^?]+)/);
 const mini = location.hash.startsWith("#/mini");
-if (cw || wg) document.documentElement.classList.add("cw");
-else if (mini) document.documentElement.classList.add("mini");
-if (cw || wg || mini) {
+if (cw || wg) {
+  document.documentElement.classList.add("cw");
   // 桌面窗口固定深色：不跟随主窗口的白/夜开关（原生窗口外观也由 Rust 端锁定）
   document.documentElement.dataset.theme = "dark";
   document.documentElement.style.colorScheme = "dark";
 } else {
-  document.documentElement.classList.add("glass");
-  // 首帧前就套上保存的白/夜与透明度，避免闪一下默认配色
-  applyTheme(loadMode(), loadTransparency());
+  document.documentElement.classList.add(mini ? "mini" : "glass");
+  // 首帧前就套上保存的白/夜，避免闪一下默认配色
+  applyTheme(loadMode());
 }
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    {cw || wg || mini ? (
+    {cw || wg ? (
       <ThemeProvider theme={deskTheme}>
-        {cw ? <CollectionWindow id={cw[1]} /> : wg ? <WidgetWindow id={wg[1]} /> : <Mini />}
+        {cw ? <CollectionWindow id={cw[1]} /> : wg && <WidgetWindow id={wg[1]} />}
       </ThemeProvider>
-    ) : (
-      <App />
-    )}
+    ) : mini ? <Mini /> : <App />}
   </React.StrictMode>,
 );

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  Box, Button, Checkbox, Chip, Collapse, IconButton, MenuItem, Paper, Select, Stack, Tab, Table, TableBody, TableCell,
+  Box, Button, Checkbox, Collapse, IconButton, MenuItem, Paper, Select, Stack, Tab, Table, TableBody, TableCell,
   TableHead, TableRow, Tabs, Tooltip, Typography,
 } from "@mui/material";
 import CleaningServicesRounded from "@mui/icons-material/CleaningServicesRounded";
@@ -10,25 +10,20 @@ import RefreshRounded from "@mui/icons-material/RefreshRounded";
 import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineRounded";
 import FolderOpenRounded from "@mui/icons-material/FolderOpenRounded";
 import LockRounded from "@mui/icons-material/LockRounded";
-import CachedRounded from "@mui/icons-material/CachedRounded";
-import ArticleRounded from "@mui/icons-material/ArticleRounded";
-import CodeRounded from "@mui/icons-material/CodeRounded";
-import DownloadRounded from "@mui/icons-material/DownloadRounded";
 import DeleteSweepRounded from "@mui/icons-material/DeleteSweepRounded";
-import Inventory2Rounded from "@mui/icons-material/Inventory2Rounded";
-import PhoneIphoneRounded from "@mui/icons-material/PhoneIphoneRounded";
 import { api, errMsg, fmtBytes, fmtDate, JunkGroup, LargeFile } from "../api";
-import { IconTile, PageHeader, ScanHero, Section } from "../ui/Glass";
+import { PageHeader, ScanHero, Section } from "../ui/Glass";
 import { useConfirm, useToast } from "../ui/feedback";
+import StorageMap from "./StorageMap";
 
 /** 垃圾清理 + 大文件查找。清理一律移到废纸篓，可恢复。 */
-export default function Cleaner() {
-  const [tab, setTab] = useState<"junk" | "large">("junk");
+export default function Cleaner({ initialTab = "junk" }: { initialTab?: "junk" | "large" }) {
+  const [tab, setTab] = useState<"junk" | "large">(initialTab);
   return (
     <>
       <PageHeader
         title="垃圾清理"
-        subtitle="所有清理都移到废纸篓，可以随时恢复"
+        subtitle="查看启动盘空间分布，从可清理清单中选择要移到废纸篓的项目"
         actions={
           <Tabs value={tab} onChange={(_, v) => setTab(v)}>
             <Tab value="junk" label="系统垃圾" />
@@ -36,21 +31,12 @@ export default function Cleaner() {
           </Tabs>
         }
       />
-      {tab === "junk" ? <Junk /> : <Large />}
+      {tab === "junk" ? <Paper className="clean-space"><Box className="clean-space-grid"><Junk /><StorageMap /></Box></Paper> : <Large />}
     </>
   );
 }
 
-const GROUP_ICON: Record<string, [React.ReactNode, string]> = {
-  user_cache: [<CachedRounded />, "#3b6cff"],
-  user_logs: [<ArticleRounded />, "#8b5cf6"],
-  xcode_derived: [<CodeRounded />, "#0ea5e9"],
-  npm_cache: [<CodeRounded />, "#e11d48"],
-  ios_backup: [<PhoneIphoneRounded />, "#64748b"],
-  downloads_installer: [<DownloadRounded />, "#10b981"],
-  trash: [<DeleteSweepRounded />, "#ef4444"],
-};
-const groupIcon = (k: string) => GROUP_ICON[k] ?? [<Inventory2Rounded />, "#f59e0b"];
+const suggested = (groups: JunkGroup[]) => new Set(groups.filter((g) => g.recommended && g.key !== "trash").flatMap((g) => g.items.map((i) => i.path)));
 
 function Junk() {
   const [groups, setGroups] = useState<JunkGroup[] | null>(null);
@@ -65,7 +51,7 @@ function Junk() {
     try {
       const g = await api.scanJunk();
       setGroups(g);
-      setChecked(new Set(g.filter((x) => x.recommended && x.key !== "trash").flatMap((x) => x.items.map((i) => i.path))));
+      setChecked(suggested(g));
     } catch (e) { toast(errMsg(e), { severity: "error" }); }
     setBusy(false);
   };
@@ -85,12 +71,16 @@ function Junk() {
 
   const clean = async () => {
     if (!checked.size) return;
-    if (!(await confirm({ title: `清理 ${checked.size} 个项目？`, message: `共 ${fmtBytes(selectedSize)}，将移到废纸篓，可以恢复。`, ok: "清理" }))) return;
+    const summary = groups?.map((g) => ({ title: g.title, items: g.items.filter((i) => checked.has(i.path)) })).filter((g) => g.items.length) ?? [];
+    if (!(await confirm({ title: `将 ${checked.size} 个项目移到废纸篓？`, message: <Stack spacing={0.7}>
+      <Typography variant="body2">共 {fmtBytes(selectedSize)}，在清倒废纸篓之前可以恢复。</Typography>
+      {summary.map((g) => <Typography variant="body2" key={g.title} color="text.secondary">{g.title} · {g.items.length} 项 · {fmtBytes(g.items.reduce((sum, i) => sum + i.size, 0))}</Typography>)}
+    </Stack>, ok: "移到废纸篓" }))) return;
     setBusy(true);
     try {
       const r = await api.cleanItems([...checked]);
       toast(
-        `已清理 ${r.cleaned} 项，释放 ${fmtBytes(r.freed)}（已移到废纸篓）${r.errors.length ? `，${r.errors.length} 项失败（可能被占用）` : ""}`,
+        `已移到废纸篓 ${r.cleaned} 项（${fmtBytes(r.freed)}）${r.errors.length ? `，${r.errors.length} 项失败` : ""}`,
         { severity: r.errors.length ? "warning" : "success" },
       );
       await scan();
@@ -103,96 +93,62 @@ function Junk() {
     try { await api.emptyTrash(); toast("废纸篓已清空"); scan(); } catch (e) { toast(errMsg(e), { severity: "error" }); }
   };
 
-  if (!groups) {
-    return (
-      <ScanHero
-        icon={<CleaningServicesRounded />}
-        title="扫描可清理的垃圾"
-        desc="扫描应用缓存、日志、开发工具缓存、下载中的安装包等可清理项目"
-        busy={busy}
-        onScan={scan}
-      />
-    );
-  }
-
-  const total = groups.reduce((a, g) => a + g.size, 0);
-  const pct = total ? Math.min(100, (selectedSize / total) * 100) : 0;
-
   return (
-    <>
-      <Section>
-        <Stack direction="row" spacing={3} sx={{ alignItems: "center" }}>
-          <Box sx={{ flex: 1 }}>
-            <Typography variant="body2" color="text.secondary">发现可清理</Typography>
-            <Typography sx={{ fontSize: 34, fontWeight: 750, lineHeight: 1.15, fontVariantNumeric: "tabular-nums" }}>{fmtBytes(total)}</Typography>
-            <Box sx={{ mt: 1.25, height: 8, borderRadius: 4, background: "var(--track)", overflow: "hidden" }}>
-              <Box sx={{ height: "100%", width: `${pct}%`, borderRadius: 4, background: "linear-gradient(90deg,#6b94ff,#3b6cff)", transition: "width .4s ease" }} />
-            </Box>
-            <Typography variant="caption" color="text.secondary" sx={{ mt: 0.75, display: "block" }}>
-              已选 <b>{fmtBytes(selectedSize)}</b>（{checked.size} 项）
-            </Typography>
-          </Box>
-          <Stack spacing={1} sx={{ alignItems: "stretch" }}>
-            <Button variant="contained" size="large" startIcon={<CleaningServicesRounded />} onClick={clean} disabled={busy || !checked.size}>
-              清理所选
-            </Button>
-            <Button variant="outlined" color="inherit" size="small" startIcon={<RefreshRounded />} onClick={scan} disabled={busy}>重新扫描</Button>
-          </Stack>
-        </Stack>
-      </Section>
-
-      <Paper sx={{ mt: 2, overflow: "hidden" }}>
-        {groups.map((g) => {
+    <Box sx={{ minWidth: 0 }}>
+      <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 0.5, mb: 1 }}>
+        <Typography variant="h2">可清理项目</Typography>
+        <Button variant="outlined" size="small" startIcon={<RefreshRounded />} onClick={scan} disabled={busy}>{busy ? "扫描中…" : groups ? "重新扫描" : "扫描项目"}</Button>
+      </Stack>
+      {!groups && <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>扫描可重建的缓存、日志及待检查的安装包。</Typography>}
+      <Box sx={{ overflow: "hidden" }}>
+        {groups?.map((g) => {
           const n = g.items.filter((i) => checked.has(i.path)).length;
           const all = g.items.length > 0 && n === g.items.length;
           const open = expanded === g.key && g.items.length > 0;
-          const [icon, color] = groupIcon(g.key);
           return (
             <Box key={g.key} sx={{ borderBottom: "1px solid var(--line)", "&:last-child": { borderBottom: 0 } }}>
               <Stack
                 direction="row"
-                spacing={1.5}
-                onClick={() => g.items.length && setExpanded(open ? null : g.key)}
-                sx={{ alignItems: "center", px: 2, py: 1.5, cursor: g.items.length ? "pointer" : "default", "&:hover": { background: "var(--hover)" } }}
+                spacing={0.5}
+                sx={{ alignItems: "center", py: 0.75 }}
               >
                 <Box sx={{ width: 34, display: "grid", placeItems: "center" }} onClick={(e) => e.stopPropagation()}>
                   {g.key !== "trash" && (
                     <Checkbox
                       checked={all}
                       indeterminate={n > 0 && !all}
-                      disabled={!g.items.length}
+                      disabled={busy || !g.items.length}
+                      slotProps={{ input: { "aria-label": `选择${g.title}` } }}
                       onChange={(e) => toggleGroup(g, e.target.checked)}
                     />
                   )}
                 </Box>
-                <IconTile color={color} size={34}>{icon}</IconTile>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                    <Typography variant="subtitle1">{g.title}</Typography>
-                    {!g.recommended && g.key !== "trash" && !g.needs_permission && <Chip size="small" color="warning" variant="outlined" label="需确认" />}
-                  </Stack>
+                 <Box sx={{ flex: 1, minWidth: 0 }}>
+                   <Box component="button" disabled={!g.items.length} aria-expanded={g.items.length ? open : undefined} onClick={() => setExpanded(open ? null : g.key)} sx={{ display: "flex", alignItems: "center", gap: 0.4, textAlign: "left", border: 0, color: "text.primary", background: "transparent", p: 0 }}>
+                     <Typography variant="body2">{g.title}</Typography>
+                     {!!g.items.length && <ExpandMoreRounded sx={{ fontSize: 15, transform: open ? "rotate(180deg)" : "none" }} />}
+                   </Box>
                   <Typography variant="caption" color="text.secondary" noWrap component="div">{g.description}</Typography>
                 </Box>
                 {g.needs_permission ? (
                   <Button size="small" variant="outlined" color="inherit" startIcon={<LockRounded />}
                     onClick={(e) => { e.stopPropagation(); api.openPrivacySettings("full_disk"); }}>
-                    授权完全磁盘访问
+                     授权
                   </Button>
                 ) : g.key === "trash" ? (
                   <Button size="small" variant="outlined" color="error" startIcon={<DeleteSweepRounded />}
                     onClick={(e) => { e.stopPropagation(); emptyTrash(); }}>
-                    {fmtBytes(g.size)} · 清倒
+                     清倒
                   </Button>
                 ) : (
-                  <Typography variant="subtitle1" sx={{ fontVariantNumeric: "tabular-nums" }}>{fmtBytes(g.size)}</Typography>
+                   <Typography variant="caption" sx={{ whiteSpace: "nowrap" }}>{fmtBytes(g.size)}</Typography>
                 )}
-                <ExpandMoreRounded sx={{ color: "text.secondary", opacity: g.items.length ? 1 : 0, transform: open ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
               </Stack>
               <Collapse in={open} unmountOnExit>
-                <Box sx={{ pl: 9.5, pr: 2, pb: 1.25, maxHeight: 280, overflow: "auto" }}>
+                 <Box sx={{ pl: 1, pb: 0.75, maxHeight: 175, overflow: "auto" }}>
                   {g.items.map((i) => (
                     <Stack key={i.path} component="label" direction="row" spacing={1} sx={{ alignItems: "center", py: 0.25, cursor: "pointer", borderRadius: 2, "&:hover": { background: "var(--hover)" } }}>
-                      <Checkbox checked={checked.has(i.path)} onChange={() => toggleItem(i.path)} />
+                       <Checkbox disabled={busy} checked={checked.has(i.path)} onChange={() => toggleItem(i.path)} />
                       <Typography variant="body2" noWrap sx={{ flex: 1 }} title={i.path}>{i.name}</Typography>
                       <Typography variant="body2" color="text.secondary" sx={{ pr: 1, fontVariantNumeric: "tabular-nums" }}>{fmtBytes(i.size)}</Typography>
                     </Stack>
@@ -202,8 +158,13 @@ function Junk() {
             </Box>
           );
         })}
-      </Paper>
-    </>
+      </Box>
+      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>已选 {checked.size} 项 · {fmtBytes(selectedSize)}</Typography>
+      <Stack direction="row" useFlexGap spacing={0.6} sx={{ mt: 0.65, flexWrap: "wrap" }}>
+        <Button size="small" color="inherit" disabled={busy || !groups} onClick={() => groups && setChecked(suggested(groups))}>重置勾选</Button>
+        <Button size="small" variant="contained" startIcon={<CleaningServicesRounded />} onClick={clean} disabled={busy || !checked.size}>复核并清理</Button>
+      </Stack>
+    </Box>
   );
 }
 

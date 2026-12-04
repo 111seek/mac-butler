@@ -52,7 +52,7 @@ html[data-theme="dark"] {
     --sheen: rgb(255 255 255 / 0.12); --hover: rgb(255 255 255 / 0.08); --track: rgb(255 255 255 / 0.16);
   }
 }
-/* --o：玻璃不透明度（1 - 透明度），由侧边栏「透明度」滑块写入 <html style> */
+/* --o：玻璃材质的固定基准，窗口透明度交给原生窗口整体合成。 */
 :root {
   --o: 0.55;
   --blur: blur(30px) saturate(190%);
@@ -264,13 +264,10 @@ html.cw, html.cw body, html.cw #root { background: transparent !important; heigh
 body { background: var(--bg); }
 html.glass, html.glass body, html.glass #root { background: transparent !important; }
 .app { position: relative; isolation: isolate; }
-/* 底纱快速淡出，让原生毛玻璃和后方桌面透出。 */
+/* 固定暖色薄底仅作调色，露出原生毛玻璃；滑块仍由原生窗口整体合成。 */
 .app::before {
   content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background-color: rgb(var(--veil) / calc(var(--o) * var(--o) * var(--o)));
-  background-image:
-    radial-gradient(84% 110% at 0% 0%, rgb(var(--glass-glow-start) / calc(0.28 * var(--o))), transparent 67%),
-    radial-gradient(65% 90% at 94% 96%, rgb(var(--glass-glow-end) / calc(0.26 * var(--o))), transparent 74%);
+  background-color: var(--window-glass);
   box-shadow: inset 0 1px 0 var(--glass-line);
 }
 .sidebar, .content { position: relative; z-index: 1; }
@@ -304,6 +301,91 @@ html.glass, html.glass body, html.glass #root { background: transparent !importa
 .trend-tip {
   padding: 8px 10px; border-radius: 10px; min-width: 120px;
   background: rgb(var(--tint) / 0.88); border: 1px solid var(--glass-line);
-  backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
   box-shadow: var(--shadow), var(--hi);
 }
+
+/* 主窗口和监控共用暖色主题。 */
+html:is(.glass, .mini) {
+  --text: #2c231b; --muted: #6d5b4d; --veil: 247 244 239; --tint: 255 251 245;
+  --window-glass: rgb(var(--veil) / .30);
+  --glass-line: #59412e22; --line: #59412e19; --hi: inset 0 1px 0 #ffffff55;
+  --sheen: transparent; --shadow: none; --hover: #6d4b3310; --settings-bg: #f7f4efec;
+  --warm-accent: #FF7A2F; --warm-ink: #a94714; --chart-blue: #a94714; --chart-purple: #625247;
+  --load-ok: #246b46; --load-high: #a94714;
+  --blur: none;
+  --panel: rgb(var(--tint) / calc(.10 + .34 * var(--o)));
+}
+html:is(.glass, .mini)[data-theme="dark"] {
+  --text: #F5EFE6; --muted: #b6aba0; --veil: 14 12 10; --tint: 32 27 22;
+  --window-glass: rgb(var(--veil) / .36);
+  --glass-line: #ffffff1c; --line: #ffffff12; --hi: inset 0 1px 0 #ffffff12;
+  --sheen: transparent; --hover: #ffffff0b; --settings-bg: #211b16ee;
+  --warm-ink: #FF7A2F; --chart-blue: #FF7A2F; --chart-purple: #F5EFE6;
+  --load-ok: #4ADE80; --load-high: #FF7A2F;
+  --panel: rgb(var(--tint) / calc(.10 + .33 * var(--o)));
+}
+.warm-shell { flex-direction: column; font-variant-numeric: tabular-nums; }
+.warm-titlebar { position: relative; z-index: 1; flex: 0 0 44px; display: flex; align-items: center; gap: 8px; padding: 0 18px 0 88px; color: var(--text); border-bottom: 1px solid var(--line); }
+.warm-workspace { display: grid; grid-template-columns: 64px minmax(0, 1fr); padding-left: 14px; flex: 1; min-height: 0; }
+.warm-rail { position: relative; z-index: 2; align-self: center; display: grid; justify-items: center; gap: 6px; padding: 10px 0; border: 1px solid var(--glass-line); border-radius: 999px; background: var(--panel); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); }
+.warm-rail .MuiIconButton-root { width: 40px; height: 40px; color: var(--muted); }
+.warm-rail .MuiIconButton-root svg { font-size: 20px; }
+.warm-rail [aria-current="page"].MuiIconButton-root { border-radius: 999px; background: var(--warm-accent); color: #26180f; }
+.warm-rail hr { width: 24px; margin: 6px 0; border: 0; border-top: 1px solid var(--line); }
+.warm-dashboard { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 29%, 336px); align-items: start; gap: 16px; }
+.warm-dashboard > * { min-width: 0; }
+.warm-device-art { position: relative; min-height: 150px; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 18px; border: 1px solid #ffffff14; color: #F5EFE6; background: radial-gradient(ellipse at 75% 15%, #675141, #291f18 76%); }
+.warm-device-art > svg { width: 100%; display: block; }
+.warm-device-art figcaption { position: absolute; inset: auto 0 0; padding: 26px 13px 12px; background: linear-gradient(transparent, #17100cec); }
+@media (max-width: 1000px) { .warm-dashboard { grid-template-columns: minmax(0, 1fr); } }
+
+/* 磁盘空间地图和菜单栏监控：使用真实数据的海报布局。 */
+.clean-space { padding: 17px; }
+.clean-space-grid { display: grid; grid-template-columns: minmax(230px, .85fr) minmax(0, 1.6fr); gap: 17px; align-items: start; }
+.storage-map { min-width: 0; padding: 12px; border: 1px solid var(--glass-line); border-radius: 15px; background: var(--hover); }
+.storage-empty { min-height: 165px; display: grid; align-content: center; justify-items: center; gap: 7px; text-align: center; }
+.storage-tiles { position: relative; height: clamp(238px, 39vh, 370px); background: var(--hover); border-radius: 10px; overflow: hidden; }
+.storage-tile { position: absolute; border: 2px solid transparent; background-clip: padding-box; border-radius: 15px 20px 16px 18px; color: #fff6e9; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0; }
+.storage-tile::before { content: ""; position: absolute; inset: -30% 25% 44% -12%; border: 1px solid #fff2; border-radius: 32% 68% 61% 39%; background: #fff1; transform: rotate(-12deg); pointer-events: none; }
+.storage-tile strong,.storage-tile small { position: relative; max-width: 100%; padding-inline: 2px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-size: 11px; text-shadow: 0 1px 3px #24150c; }
+.storage-tile small { font-size: 10px; }
+.storage-tile:hover,.storage-tile:focus-visible,.storage-tile[aria-pressed=true] { border-color: #ffdbaf; z-index: 1; }
+.storage-flow { display: grid; gap: 4px; max-height: 350px; overflow: auto; }
+.storage-flow button { position: relative; isolation: isolate; display: flex; gap: 8px; justify-content: space-between; text-align: left; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: var(--hover); padding: 5px 8px; }
+.storage-flow button::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--share); background: #a9715855; z-index: -1; }
+.storage-flow button[aria-pressed=true] { border-color: var(--warm-ink); }
+.storage-flow button b { white-space: nowrap; }
+@media (max-width: 740px) { .clean-space-grid { grid-template-columns: minmax(0,1fr); } }
+
+html.mini, html.mini body, html.mini #root { background: transparent !important; height: 100%; overflow: hidden; }
+.mini-monitor { height: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: 20px; border: 1px solid var(--glass-line); color: var(--text); background: var(--window-glass); box-shadow: var(--hi); font-variant-numeric: tabular-nums; }
+.mini-monitor-head { display: flex; align-items: center; gap: 6px; padding: 10px 12px 8px; }
+.mini-monitor-head .MuiIconButton-root { color: var(--muted); }
+.mini-monitor .MuiToggleButton-root { font-size: 11px; padding: 4px 7px; }
+.mini-appearance { margin: 0 12px 8px; padding: 6px 10px; border: 1px solid var(--glass-line); border-radius: 10px; background: var(--hover); }
+.mini-monitor-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 15px; scrollbar-width: thin; }
+.mini-monitor-summary { padding: 4px 0 9px; }
+.mini-monitor-summary h1 { font-size: 20px; font-weight: 620; }
+.mini-monitor-summary i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.mini-monitor p { margin: 0; color: var(--muted); font-size: 11px; }
+.mini-monitor-section { border-top: 1px solid var(--glass-line); padding: 8px 0; }
+.mini-monitor-section h2 { margin: 0 0 4px; font-size: 12px; font-weight: 590; }
+.mini-monitor-gauge { display: grid; grid-template-columns: 108px minmax(0,1fr); align-items: center; gap: 12px; }
+.mini-monitor-gauge b { display: block; font-size: 22px; font-weight: 620; }
+.monitor-dial { position: relative; height: 96px; text-align: center; }
+.monitor-dial svg { display: block; width: 100%; height: 100%; }
+.monitor-dial strong,.monitor-dial span { position: absolute; inset-inline: 0; }
+.monitor-dial strong { top: 26px; font-size: 28px; }
+.monitor-dial small { font-size: 12px; }
+.monitor-dial span { top: 63px; font-size: 10px; color: var(--muted); }
+.monitor-bands { display: flex; gap: 3px; height: 4px; margin: 5px 0 7px; }
+.monitor-bands i { border-radius: 99px; }
+.monitor-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+.monitor-parts div { display: flex; gap: 3px; align-items: center; justify-content: space-between; font-size: 10px; color: var(--muted); }
+.monitor-parts b,.monitor-rank b { white-space: nowrap; color: var(--text); font-size: 11px; }
+.monitor-rank { display: grid; grid-template-columns: 18px minmax(0,1fr) auto; align-items: center; gap: 7px; border-top: 1px solid var(--line); padding: 4px 0; }
+.monitor-rank strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
+.monitor-rank p { font-size: 10px; }
+.mini-monitor footer { padding: 8px 15px 10px; border-top: 1px solid var(--line); }
+.mini-monitor footer .MuiButton-root { background: var(--hover); }

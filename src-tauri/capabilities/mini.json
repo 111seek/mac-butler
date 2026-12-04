@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "mini",
+  "description": "允许菜单栏监控面板隐藏自身",
+  "windows": ["mini"],
+  "permissions": ["core:window:allow-hide"]
+}

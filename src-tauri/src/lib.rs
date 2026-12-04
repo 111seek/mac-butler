@@ -9,6 +9,7 @@ mod icons;
 mod monitor;
 mod startup;
 mod util;
+mod storage_map;
 mod watcher;
 mod widgets;
 
@@ -115,7 +116,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            util::set_main_glass_transparency,
+            storage_map::scan_storage_map,
+            util::set_window_transparency,
             check_permissions,
             open_privacy_settings,
             desktop::open_path,
@@ -190,6 +192,8 @@ pub fn run() {
     });
 }
 
+const MINI_SIZE: (f64, f64) = (352.0, 640.0);
+
 /// 迷你面板延迟到第一次点击菜单栏图标时创建，减少常驻内存。
 fn create_mini(app: &tauri::AppHandle) -> tauri::Result<()> {
     use tauri::window::{Effect, EffectState, EffectsBuilder};
@@ -197,9 +201,9 @@ fn create_mini(app: &tauri::AppHandle) -> tauri::Result<()> {
     if app.get_webview_window("mini").is_some() {
         return Ok(());
     }
-    let mini = WebviewWindowBuilder::new(app, "mini", WebviewUrl::App("index.html#/mini".into()))
+    WebviewWindowBuilder::new(app, "mini", WebviewUrl::App("index.html#/mini".into()))
         .title("Mac 管家")
-        .inner_size(320.0, 224.0)
+        .inner_size(MINI_SIZE.0, MINI_SIZE.1)
         .decorations(false)
         .transparent(true)
         .shadow(true)
@@ -208,9 +212,8 @@ fn create_mini(app: &tauri::AppHandle) -> tauri::Result<()> {
         .visible(false)
         .always_on_top(true)
         .visible_on_all_workspaces(true)
-        .effects(EffectsBuilder::new().effect(Effect::HudWindow).state(EffectState::Active).radius(14.0).build())
+        .effects(EffectsBuilder::new().effect(Effect::Sidebar).state(EffectState::Active).radius(20.0).build())
         .build()?;
-    crate::util::force_dark_appearance(&mini);
     Ok(())
 }
 
@@ -228,7 +231,6 @@ fn toggle_mini(app: &tauri::AppHandle) {
     if let Ok(Some(m)) = app.cursor_position().map(Some) {
         let mon = app.monitor_from_point(m.x, m.y).ok().flatten();
         let scale = mon.as_ref().map(|x| x.scale_factor()).unwrap_or(1.0);
-        let (pw, ph) = (320.0, 224.0);
         let (mx, my, mw, mh) = mon
             .as_ref()
             .map(|x| {
@@ -237,8 +239,11 @@ fn toggle_mini(app: &tauri::AppHandle) {
                 (p.x, p.y, s.width, s.height)
             })
             .unwrap_or((0.0, 0.0, 1440.0, 900.0));
+        let pw = MINI_SIZE.0.min((mw - 16.0).max(1.0));
+        let ph = MINI_SIZE.1.min((mh - 46.0).max(1.0));
+        let _ = w.set_size(tauri::LogicalSize::new(pw, ph));
         let x = (m.x / scale - pw / 2.0).clamp(mx + 8.0, (mx + mw - pw - 8.0).max(mx + 8.0));
-        let y = (m.y / scale + 6.0).clamp(my + 8.0, (my + mh - ph - 8.0).max(my + 8.0));
+        let y = (m.y / scale + 6.0).clamp(my + 8.0, (my + mh - ph - 24.0).max(my + 8.0));
         let _ = w.set_position(tauri::LogicalPosition::new(x, y));
     }
     let _ = w.show();

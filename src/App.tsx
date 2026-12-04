@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
-  Box, Chip, List, ListItemButton, ListItemIcon, ListItemText, Paper, Slider, Stack, ThemeProvider, ToggleButton, ToggleButtonGroup, Typography,
+  Box, Chip, IconButton, Paper, Popover, Slider, Stack, ThemeProvider, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
 } from "@mui/material";
 import SpeedRounded from "@mui/icons-material/SpeedRounded";
 import DashboardCustomizeRounded from "@mui/icons-material/DashboardCustomizeRounded";
@@ -11,6 +11,7 @@ import AppsRounded from "@mui/icons-material/AppsRounded";
 import DarkModeOutlined from "@mui/icons-material/DarkModeOutlined";
 import LightModeOutlined from "@mui/icons-material/LightModeOutlined";
 import HealthAndSafetyOutlined from "@mui/icons-material/HealthAndSafetyOutlined";
+import TuneRounded from "@mui/icons-material/TuneRounded";
 import { api, PermissionStatus } from "./api";
 import Dashboard from "./pages/Dashboard";
 import Collections from "./pages/Collections";
@@ -20,6 +21,7 @@ import Tools from "./pages/Tools";
 import { TRANSP_MAX, useAppearance } from "./theme";
 import { createGlassTheme } from "./ui/muiTheme";
 import { FeedbackProvider } from "./ui/feedback";
+import { SystemLoadProvider } from "./ui/SystemLoad";
 
 const PAGES: { key: string; label: string; icon: ReactNode }[] = [
   { key: "dashboard", label: "系统概览", icon: <SpeedRounded /> },
@@ -32,11 +34,11 @@ type PageKey = "dashboard" | "desktop" | "cleaner" | "startup" | "tools";
 
 export default function App() {
   const appearance = useAppearance();
-  const theme = useMemo(() => createGlassTheme(appearance.mode), [appearance.mode]);
+  const theme = useMemo(() => createGlassTheme(appearance.mode, true), [appearance.mode]);
   return (
     <ThemeProvider theme={theme}>
       <FeedbackProvider>
-        <Shell appearance={appearance} />
+        <SystemLoadProvider><Shell appearance={appearance} /></SystemLoadProvider>
       </FeedbackProvider>
     </ThemeProvider>
   );
@@ -46,6 +48,9 @@ function Shell({ appearance }: { appearance: ReturnType<typeof useAppearance> })
   const [page, setPage] = useState<PageKey>("dashboard");
   const [perm, setPerm] = useState<PermissionStatus | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [settings, setSettings] = useState<HTMLElement | null>(null);
+  const [cleanTab, setCleanTab] = useState<"junk" | "large">("junk");
+  const [trendPeriod, setTrendPeriod] = useState<5 | 15>(15);
 
   // 集合右键「自动归类规则…」会跳到这里并定位到对应集合
   useEffect(() => {
@@ -58,67 +63,50 @@ function Shell({ appearance }: { appearance: ReturnType<typeof useAppearance> })
   }, [page]);
 
   return (
-    <div className="app">
-      <Box
-        component="aside"
-        className="sidebar"
-         sx={{ width: 198, flexShrink: 0, display: "flex", flexDirection: "column", px: 1.5, pb: 1.5, overflowY: "auto" }}
-      >
-        <div className="drag-region" data-tauri-drag-region />
-        <Stack direction="row" spacing={1.25} sx={{ alignItems: "center", px: 1.25, pt: 1, pb: 2.25 }} data-tauri-drag-region>
-          <Box
-            sx={{
-              width: 30, height: 30, borderRadius: "9px", display: "grid", placeItems: "center", color: "#fff", fontWeight: 800,
-               background: "linear-gradient(145deg,#85abef,#5363bb)", boxShadow: "0 4px 12px #526cc44a, inset 0 1px 0 #fff7",
-            }}
-           ><HealthAndSafetyOutlined sx={{ fontSize: 19 }} /></Box>
-           <Box><Typography sx={{ fontWeight: 750, fontSize: 16 }}>Mac 管家</Typography><Typography color="text.secondary" sx={{ fontSize: 9, letterSpacing: ".13em" }}>SYSTEM UTILITY</Typography></Box>
-        </Stack>
-
-         <Typography color="text.secondary" sx={{ px: 1.25, pb: 0.75, fontSize: 11 }}>工作台</Typography>
-         <List component="nav" aria-label="工作台" disablePadding sx={{ display: "grid", gap: 0.5 }}>
+    <div className="app warm-shell">
+      <header className="warm-titlebar" data-tauri-drag-region>
+        <HealthAndSafetyOutlined sx={{ fontSize: 17, pointerEvents: "none" }} />
+        <Typography component="span" sx={{ pointerEvents: "none", fontWeight: 500 }}>Mac 管家</Typography>
+        <Typography component="span" color="text.secondary" sx={{ pointerEvents: "none", fontSize: 11 }}> / 桌面系统工具</Typography>
+      </header>
+      <div className="warm-workspace">
+        <nav className="warm-rail" aria-label="工作台">
           {PAGES.map((p) => {
             const on = page === p.key;
             return (
-              <ListItemButton
-                key={p.key}
-                 selected={on}
-                 aria-current={on ? "page" : undefined}
-                onClick={() => setPage(p.key as PageKey)}
-                sx={{
-                   position: "relative", border: "1px solid transparent", borderRadius: "9px", py: 0.65, px: 1.25,
-                   "& .MuiListItemIcon-root": { minWidth: 28, color: on ? "var(--nav-fg)" : "text.secondary", "& svg": { fontSize: 18 } },
-                   "&.Mui-selected, &.Mui-selected:hover": {
-                     color: "var(--nav-fg)", background: "var(--nav-fill)", borderColor: "var(--nav-line)",
-                     "&::before": { content: '""', position: "absolute", left: -1, width: 2, height: 13, borderRadius: 1, background: "var(--chart-blue)" },
-                  },
-                }}
-              >
-                <ListItemIcon>{p.icon}</ListItemIcon>
-                <ListItemText primary={p.label} slotProps={{ primary: { sx: { fontSize: 14, fontWeight: on ? 650 : 500 } } }} />
-              </ListItemButton>
+              <Tooltip key={p.key} title={p.label} placement="right">
+                <IconButton aria-label={p.label} aria-current={on ? "page" : undefined} onClick={() => { setCleanTab("junk"); setPage(p.key as PageKey); }}>{p.icon}</IconButton>
+              </Tooltip>
             );
           })}
-        </List>
-
-         <Box sx={{ flex: 1, minHeight: 12 }} />
-        <Appearance {...appearance} />
-        <Box sx={{ px: 1, pt: 1.5, display: "grid", gap: 0.75 }}>
+          <hr />
+          <Tooltip title={`外观设置 · 透明度 ${appearance.transparency}%`} placement="right">
+            <IconButton aria-label="外观设置" aria-haspopup="dialog" aria-expanded={!!settings} onClick={(e) => setSettings(e.currentTarget)}><TuneRounded /></IconButton>
+          </Tooltip>
+        </nav>
+        <Popover open={!!settings} anchorEl={settings} onClose={() => setSettings(null)}
+          anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "bottom", horizontal: "left" }}
+          slotProps={{ paper: { role: "dialog", "aria-label": "外观与权限", sx: { ml: 1.6, width: 238, p: 1.25, background: "var(--settings-bg)" } } }}>
+          <Appearance {...appearance} />
+          <Box sx={{ px: 1, pt: 1.5, display: "grid", gap: 0.75 }}>
           <Typography variant="caption" color="text.secondary">权限状态</Typography>
           <PermChip ok={perm?.desktop} label="桌面访问" onFix={() => api.openPrivacySettings("files")} />
           <PermChip ok={perm?.full_disk} label="完全磁盘访问" onFix={() => api.openPrivacySettings("full_disk")} />
-        </Box>
-      </Box>
+          </Box>
+        </Popover>
       <main className="content">
-        <div className="drag-region" data-tauri-drag-region />
-        <Box sx={{ px: 3.5, pb: 4, pt: 0.5, maxWidth: 1280, width: "100%", mx: "auto" }}>
-          {page === "dashboard" && <Dashboard />}
+        <Box sx={{ px: 2.25, pb: 3, pt: 2.25, maxWidth: 1450, width: "100%", mx: "auto" }}>
+          {page === "dashboard" && <Dashboard period={trendPeriod} onPeriodChange={setTrendPeriod} onNavigate={(target) => {
+            setCleanTab(target === "large" ? "large" : "junk");
+            setPage(target === "large" || target === "cleaner" ? "cleaner" : target);
+          }} />}
           {page === "desktop" && <Collections focusId={focusId} />}
-          {page === "cleaner" && <Cleaner />}
+          {page === "cleaner" && <Cleaner key={cleanTab} initialTab={cleanTab} />}
           {page === "startup" && <Startup />}
           {page === "tools" && <Tools />}
         </Box>
       </main>
+      </div>
     </div>
   );
 }
@@ -137,7 +125,7 @@ function Appearance({ mode, transparency, setMode, setTransparency }: ReturnType
         </ToggleButtonGroup>
       </Stack>
       <Stack direction="row" spacing={1} sx={{ alignItems: "center", mt: 1.25 }}>
-        <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>玻璃透明度</Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>窗口透明度</Typography>
         <Typography variant="caption" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{transparency}%</Typography>
       </Stack>
       <Slider
@@ -146,15 +134,15 @@ function Appearance({ mode, transparency, setMode, setTransparency }: ReturnType
         min={0}
         max={TRANSP_MAX}
         onChange={(_, v) => setTransparency(v as number)}
-        aria-label="玻璃透明度"
+        aria-label="窗口透明度"
         getAriaValueText={(value) => `${value}%`}
         valueLabelDisplay="auto"
         valueLabelFormat={(value) => `${value}%`}
         sx={{ mt: 0.25, py: "8px !important" }}
       />
       <Stack direction="row" sx={{ justifyContent: "space-between" }}>
-        <Typography variant="caption" color="text.secondary">0% 不透明</Typography>
-        <Typography variant="caption" color="text.secondary">{TRANSP_MAX}% 更通透</Typography>
+        <Typography variant="caption" color="text.secondary">0% 最浓</Typography>
+        <Typography variant="caption" color="text.secondary">{TRANSP_MAX}% 半透</Typography>
       </Stack>
     </Paper>
   );

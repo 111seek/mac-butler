@@ -109,7 +109,7 @@ export function TrendChart({ series, max = 100, height = 200, intervalSec = 2, f
         <defs>
           {series.map((s, k) => (
             <linearGradient key={k} id={`${gid}${k}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={s.color} stopOpacity="0.28" />
+              <stop offset="0%" stopColor={s.color} stopOpacity={k === 0 ? 0.14 : 0.04} />
               <stop offset="100%" stopColor={s.color} stopOpacity="0" />
             </linearGradient>
           ))}
@@ -126,8 +126,7 @@ export function TrendChart({ series, max = 100, height = 200, intervalSec = 2, f
           return (
             <g key={k}>
               <path d={`${line} L ${pts[pts.length - 1][0]},${H - bottom} L ${pts[0][0]},${H - bottom} Z`} fill={`url(#${gid}${k})`} />
-              <path d={line} fill="none" stroke={s.color} strokeOpacity="0.25" strokeWidth="7" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-              <path d={line} fill="none" stroke={s.color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+              <path d={line} fill="none" stroke={s.color} strokeWidth={k === 0 ? 2 : 1.5} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
             </g>
           );
         })}

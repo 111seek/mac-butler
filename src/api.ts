@@ -1,5 +1,5 @@
 // 前端与 Rust 后端之间的类型化调用层。字段名与 Rust 结构体保持一致（snake_case）。
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 
 export interface DiskInfo { name: string; mount: string; total: number; available: number }
 export interface Overview {
@@ -14,6 +14,9 @@ export interface JunkGroup {
   needs_permission: boolean; recommended: boolean; items: JunkItem[];
 }
 export interface CleanResult { cleaned: number; freed: number; errors: string[] }
+export interface StorageNode { name: string; size: number; children: StorageNode[] }
+export interface StorageProgress { visited: number; bytes: number }
+export interface StorageResult { root: StorageNode; visited: number; denied: number; errors: number }
 export interface LargeFile { path: string; name: string; size: number; modified: number }
 export interface StartupItem {
   label: string; program: string; source: string; path: string;
@@ -47,6 +50,8 @@ export const api = {
   killProcess: (pid: number) => invoke<void>("kill_process", { pid }),
 
   scanJunk: () => invoke<JunkGroup[]>("scan_junk"),
+  scanStorageMap: (onProgress: (progress: StorageProgress) => void) =>
+    invoke<StorageResult>("scan_storage_map", { onProgress: new Channel(onProgress) }),
   cleanItems: (paths: string[]) => invoke<CleanResult>("clean_items", { paths }),
   emptyTrash: () => invoke<void>("empty_trash"),
   scanLargeFiles: (minMb = 500, limit = 50) => invoke<LargeFile[]>("scan_large_files", { minMb, limit }),
