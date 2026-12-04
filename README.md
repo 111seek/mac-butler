@@ -19,7 +19,7 @@ Tauri 2 + React 19 + Material UI · DMG 2.2 MB · 空载约 30 MB 内存
 
 </div>
 
-<img src="docs/screenshots/01-overview.jpg" alt="Mac 管家主界面：系统概览、资源占用与健康分" width="100%">
+<img src="docs/screenshots/01-overview.jpg" alt="Mac 管家主界面：系统概览，含系统负载趋势、应用内存排行与资源占用" width="100%">
 
 ---
 
@@ -35,14 +35,15 @@ Mac 管家想把这两件事合到一个轻量工具里，并且立三条规矩�
 
 ---
 
-## 0.8 做了什么：界面推倒重做
+## 界面：暖色毛玻璃，一整套材质
 
-0.6 之前的界面是手写 CSS 一点点堆出来的，控件各写一套，深色模式靠覆盖样式，越加越难维护。0.8 把整套 UI 迁到了 **Material UI 9 + Emotion**，并重新定义了「玻璃」这层材质：
+0.6 之前的界面是手写 CSS 一点点堆出来的，控件各写一套，深色模式靠覆盖样式，越加越难维护。0.8 把整套 UI 迁到 **Material UI 9 + Emotion**，之后又把材质换成暖色毛玻璃、侧边栏收成图标栏：
 
-- **统一的玻璃材质** —— 侧边栏、卡片、列表、表格、按钮、分段控件共用一套 CSS 变量（`--panel` / `--glass-line` / `--blur` / `--o`）。改一处，全应用跟着变。
-- **白 / 夜切换 + 透明度滑块** —— 主窗口左下角直接切，透明度 0–90% 实时生效。因为材质引用的是 CSS 变量而不是主题对象，拖滑块不需要重建主题。
+- **图标栏 + 五个页面** —— 概览、桌面集合、垃圾清理、启动项、卸载与查重各占一个图标，底部是外观设置与权限状态。
+- **深 / 浅两套暖色玻璃** —— 侧边栏、卡片、列表、表格、按钮、分段控件共用一套 CSS 变量（`--panel` / `--glass-line` / `--blur` / `--o`），改一处全应用跟着变。
 - **真毛玻璃** —— 主窗口开 `transparent` + `underWindowBackground`，底下是系统 `NSVisualEffectView`，不是用半透明色块假装。
-- **桌面窗口固定深色** —— 集合、小组件、菜单栏面板始终是暗色玻璃。切到白天模式时，窗口级 `NSAppearance` 单独指定 `DarkAqua`，覆盖应用级外观。
+- **窗口透明度走原生合成** —— 滑块 0–100（0% 最浓，100% 半透），直接调窗口材质，不是给 CSS 调色；拖动时整窗实时变透。
+- **桌面窗口固定深色** —— 集合、小组件、菜单栏面板始终是暗色玻璃。切到浅色模式时，窗口级 `NSAppearance` 单独指定 `DarkAqua`，覆盖应用级外观。
 - **统一反馈** —— 原生 `confirm` 换成统一的确认对话框，页内提示换成 Snackbar，危险操作红色实心按钮。
 
 ---
@@ -76,17 +77,21 @@ Mac 管家想把这两件事合到一个轻量工具里，并且立三条规矩�
 
 | 能力 | 说明 |
 |---|---|
-| 系统概览 | CPU / 内存 / 磁盘三张卡、实时负载曲线（最近 2 分钟、每 2 秒采样、60 个点）、健康分（综合 CPU / 内存 / 磁盘）、应用内存排行（按 `.app` 聚合子进程，带迷你曲线，可一键放上桌面）、进程 Top 15 |
-| 垃圾清理 | 应用缓存、用户日志、Xcode DerivedData、iOS 备份、npm 缓存、下载中的安装包、废纸篓；分组可折叠，支持全选 / 半选，非推荐项标「需确认」，确认后一次性移入废纸篓 |
+| 系统概览 | CPU / 内存 / 磁盘三项实时指标、系统负载趋势（5 / 15 分钟可切、2 秒采样）、应用内存排行（按 `.app` 聚合子进程，带迷你曲线，可一键放上桌面）、磁盘容量、资源占用 Top 15（状态灯标出高负载、分页浏览）、本机卡（连续运行时长、常用入口、最近文件移动） |
+| 垃圾清理 | 左侧是可清理项目：应用缓存、用户日志、Xcode DerivedData、iOS 备份、npm 缓存、下载中的安装包、废纸篓，支持多选与「重复勾选」；右侧是**磁盘地图**，气泡地图 / 用量列表两种视图，可逐层下钻看空间去哪了，并标明统计口径与被拒绝的目录 |
 | 大文件 | 按 100MB / 500MB / 1GB / 4GB 筛选用户目录，直接看能腾出多少空间 |
 | 应用卸载 | 扫描 `/Applications`，按 Bundle ID 找 `~/Library` 下的数据、缓存、偏好、容器、登录代理残留；残留明细逐项列在确认框里，应用和残留一起清 |
 | 重复文件 | 大小 → 首块哈希 → 全文哈希三级过滤，按可释放空间排序，默认每组保留最早的一份，支持「全部选中多余」；整组都被选中时给出警告 |
 | 浏览器缓存 | Chrome / Edge / Safari / Firefox / Arc，卡片化展示，运行中的浏览器拒绝清理 |
 | 启动项 | 统计卡先看有多少项、几项可关；登录项可移除，`~/Library/LaunchAgents` 可开关（`launchctl disable`，可逆），`/Library/Launch*` 只读展示 |
 
-<img src="docs/screenshots/05-cleaner.jpg" alt="垃圾清理页：按分组列出可清理内容与体积" width="100%">
+<img src="docs/screenshots/05-cleaner.jpg" alt="垃圾清理页：左侧是可清理项目，右侧是磁盘气泡地图" width="100%">
 
-*清理项按分组列出体积，勾选后一次性移到废纸篓——不是直接删。*
+*左边勾选要清理的项，右边是磁盘地图——空间被谁占着一眼能看出来。图下方标了统计口径：遍历了多少条目、多少目录因权限被跳过。*
+
+<img src="docs/screenshots/06-tools.jpg" alt="卸载与查重页：应用卸载、重复文件、浏览器缓存三个页签" width="100%">
+
+*卸载、查重、清浏览器缓存收在同一个页面。扫描按需触发，打开页面不会先跑一遍全盘。*
 
 ### 三、常驻与小组件
 
@@ -186,9 +191,9 @@ Mac 管家需要动桌面文件、读废纸篓、管启动项，所以会碰到�
 ┌──────────────────────── Tauri App ────────────────────────┐
 │  WebView (React 19 + MUI)                                 │
 │   Dashboard · Collections · CollectionWindow · Cleaner    │
-│   Startup · Tools · Mini · WidgetWindow                   │
+│   Startup · Tools · StorageMap · Mini · WidgetWindow      │
 │        │  src/api.ts —— 类型化 invoke 封装                │
-│        │  src/theme.ts —— 白/夜 + 透明度 → CSS 变量        │
+│        │  src/theme.ts —— 深/浅 + 窗口透明度（原生）      │
 │  ──────┼────────────── IPC (invoke / JSON) ───────────────│
 │  Rust  ▼                                                  │
 │   lib.rs        命令注册、托盘、权限检测                    │
@@ -213,7 +218,7 @@ Mac 管家需要动桌面文件、读废纸篓、管启动项，所以会碰到�
 - **耗时操作全部 `async`**，跑在 Tauri 线程池，不阻塞 UI。
 - **后台线程合并**：松手吸附、节流写盘、目录检查合并成 1 个轮询线程；FSEvents 接管实时性后，轮询只做兜底。
 - **图标缓存有预算**：内存缓存 16 MB 上限（不是按张数），磁盘缓存启动时清 14 天未用的。
-- **玻璃材质变量化**：透明度滑块只改 `<html>` 上的 `--o`，MUI 主题不重建，所以拖动是实时的。
+- **透明度交给原生窗口**：滑块调的是窗口材质，不重建 MUI 主题、不重绘整页，所以拖动是实时的。
 - **release 编译**：`lto + strip + codegen-units=1 + panic=abort`，为体积和内存让路。
 
 ---
@@ -226,12 +231,13 @@ mac-butler/
 ├── docs/screenshots/       README 用的界面截图
 ├── src/                    React 前端
 │   ├── api.ts              Rust 命令的类型化封装
-│   ├── App.tsx             侧边栏 + 路由 + 权限状态 + 白夜/透明度
-│   ├── theme.ts            主题模式与玻璃透明度（写 CSS 变量）
+│   ├── App.tsx             图标栏 + 路由 + 权限状态 + 外观设置
+│   ├── theme.ts            深 / 浅模式与窗口透明度（调原生窗口）
 │   ├── ui/                 muiTheme / Glass（页头、分区、折叠、扫描态）/ feedback（确认框、Snackbar）
 │   ├── components/         Sparkline（迷你曲线）
 │   ├── pages/              Dashboard / Collections / CollectionWindow
-│   │                       Cleaner / Startup / Tools / Mini / WidgetWindow
+│   │                       Cleaner（含 StorageMap）/ Startup / Tools
+│   │                       Mini / WidgetWindow
 │   └── styles.css          桌面窗口、集合图标等无法用 MUI 表达的部分
 └── src-tauri/              Rust 后端
     ├── Cargo.toml / tauri.conf.json / capabilities/ / icons/
@@ -251,7 +257,7 @@ mac-butler/
 - [x] v0.5 锁定、资源占用优化、最近移动撤销
 - [x] v0.6 开机自启、菜单栏迷你面板、FSEvents、桌面小组件、自定义 emoji、桌面快捷方式
 - [x] v0.7 液态玻璃主题、内存波浪曲线、可折叠分区、真毛玻璃
-- [x] v0.8 界面迁移到 Material UI，玻璃风格重做，概览加实时负载曲线与健康分
+- [x] v0.8 界面迁移到 Material UI，暖色玻璃、磁盘地图，概览加 5 / 15 分钟负载趋势
 - [ ] v1.0 Developer ID 签名 + 公证、自动更新、privileged helper、上架外分发
 
 ---
